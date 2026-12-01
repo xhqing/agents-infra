@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""macmini 模型选择：清单内挑一个还有额度的，全部没额度时走兜底模型。
+"""macmini 模型选择：只从「默认名单」里挑还有额度的；授权名单只展示、不自动选。
 
-2026-11-14 用户立：
-  「macmini上面的可用模型在现有模型清单之外再加一个最终兜底的 fallback 模型，当模型清单
-   里面的所有模型都没额度的时候走这个 fallback 模型，这个 fallback 模型就是 tokenplus 的
-   deepseek-v-4.1-flash-1017 max 思考等级」
+2026-12-01 用户把 macmini 可用模型改成两档：
+  - 默认名单（allowlist.json 的 defaultModels）：无需授权即可用，pick.py 从这里挑；
+  - 授权名单（authorizedModels）：需用户当轮明确同意才可用，pick.py 不自动选它，
+    只在报告里列出，供用户授权后手动指定。
+原来的「默认名单全没额度就自动走 tokenplus 兜底」同时取消——不再自动切到付费模型。
 
-判定口径与 pi 扩展 `extensions/magpie-quota.ts` 一致（数据来自 magpie 本机端点）：
+额度判定口径与 pi 扩展 `extensions/magpie-quota.ts` 一致（数据来自 magpie 本机端点）：
   - 剩余比例 = remaining / (used + remaining)，`limit` 字段不可靠（trae-cn 实测对不上）；
   - 一个 provider 多个额度窗口时，全部窗口剩余 <= 0 才算「没额度」；
   - 没有额度窗口的 provider（opencode-zen-free、cline）视为「无额度信息」，按可用处理；
-  - magpie 连不上 → 清单里所有 magpie 模型都视为不可用 → 走兜底。
+  - magpie 连不上 → 所有 magpie 模型都视为不可用，停下来汇报，不自动换模型。
 
 用法：
-  python3 pick.py                        # 打印清单各模型的额度，并给出本次该用哪个
+  python3 pick.py                        # 打印两档模型额度，并给出本次该用哪个
   python3 pick.py --json                 # 同上，机器可读
-  python3 pick.py --check-model <model>  # 守卫用：exit 0 允许 / 非 0 拒绝（原因打到 stdout）
+  python3 pick.py --check-model <model>  # 守卫/排查用：默认名单内 exit 0，否则非 0
 """
 
 import json
@@ -138,7 +139,7 @@ def model_state(model: str, owners: dict, states: dict, live: dict) -> dict:
         return {"level": "unknown", "detail": "模型名缺少 provider 前缀"}
     provider, rest = model.split("/", 1)
     if provider != "magpie":
-        return {"level": "unknown", "detail": "不在 magpie 额度体系内（无法判定）"}
+        return {"level": "unknown", "detail": "不在 magpie 额度体系内（需用户授权，无法自动判定额度）"}
     if live.get("error"):
         return {"level": "down", "detail": "magpie 读不到额度：" + live["error"]}
     owner = owners.get(rest)
@@ -157,11 +158,10 @@ def load_allowlist() -> dict:
         die(f"清单文件不存在：{ALLOWLIST}")
     except Exception as exc:
         die(f"清单不是合法 JSON：{exc}")
-    models = data.get("models")
-    if not isinstance(models, list) or not models:
-        die("清单缺少非空的 models 数组")
-    fallback = data.get("fallback") if isinstance(data.get("fallback"), dict) else None
-    return {"models": models, "fallback": fallback}
+    for key in ("defaultModels", "authorizedModels"):
+        if not isinstance(data.get(key), list) or not data[key]:
+            die(f"清单缺少非空的 {key} 数组")
+    return {"default": data["defaultModels"], "authorized": data["authorizedModels"]}
 
 
 def die(msg: str) -> None:
@@ -173,34 +173,32 @@ def evaluate() -> dict:
     spec = load_allowlist()
     live = get_live()
     owners, states = build_states(live)
-    rows = []
-    for entry in spec["models"]:
-        name = str(entry.get("model") or "").strip()
-        if not name:
-            continue
-        state = model_state(name, owners, states, live)
-        rows.append({"model": name, "display": entry.get("display") or "", **state})
-    usable = [r for r in rows if r["level"] in ("ok", "unknown")]
-    fallback = spec["fallback"]
-    fallback_model = str(fallback.get("model") or "").strip() if fallback else ""
-    fallback_ok = bool(fallback_model) and bool(fallback.get("enabled", True))
-    chosen = None
-    reason = ""
-    if usable:
-        chosen = usable[0]["model"]
-        reason = "清单内还有可用额度"
-    elif fallback_ok:
-        chosen = fallback_model
-        reason = "清单内模型全部没有额度，走兜底"
+
+    def rows_of(entries: list) -> list:
+        out = []
+        for entry in entries:
+            name = str(entry.get("model") or "").strip()
+            if not name:
+                continue
+            state = model_state(name, owners, states, live)
+            out.append({"model": name, "display": entry.get("display") or "", **state})
+        return out
+
+    default_rows = rows_of(spec["default"])
+    authorized_rows = rows_of(spec["authorized"])
+    usable = [r for r in default_rows if r["level"] in ("ok", "unknown")]
+    chosen = usable[0]["model"] if usable else None
+    if chosen:
+        reason = "默认名单内还有可用额度"
     else:
-        reason = "清单内模型全部没有额度，且没有可用的兜底模型——停下来向用户汇报"
+        reason = "默认名单内模型全部没有额度——停下来向用户汇报；如用户明确授权，可用授权名单里的模型"
     return {
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "magpie": live.get("root"),
         "magpieError": live.get("error"),
-        "rows": rows,
+        "defaultRows": default_rows,
+        "authorizedRows": authorized_rows,
         "usable": [r["model"] for r in usable],
-        "fallback": fallback,
         "chosen": chosen,
         "reason": reason,
     }
@@ -216,47 +214,33 @@ def cmd_report(as_json: bool) -> None:
     print(f"额度读取于 {result['at']}（magpie：{result['magpie']}）")
     if result["magpieError"]:
         print(f"⚠️ magpie 额度读取失败：{result['magpieError']}")
-    for row in result["rows"]:
-        print(f"  {mark.get(row['level'], '?')} {row['model']:<44} {row['detail']}")
-    fb = result["fallback"]
-    if fb:
-        state = "启用" if fb.get("enabled", True) else "停用"
-        thinking = fb.get("thinking") or ""
-        print(f"\n兜底（{state}）：{fb.get('model')}" + (f"  思考等级 {thinking}" if thinking else ""))
+    print("\n默认名单（无需授权）：")
+    for row in result["defaultRows"]:
+        print(f"  {mark.get(row['level'], '?')} {row['model']:<48} {row['detail']}")
+    print("\n授权名单（需用户当轮明确授权，命令末尾加 # AI_AUTHORIZED_MODEL）：")
+    for row in result["authorizedRows"]:
+        print(f"  {mark.get(row['level'], '?')} {row['model']:<48} {row['detail']}")
     if result["chosen"]:
         print(f"\n👉 本次用：{result['chosen']}")
         print(f"   原因：{result['reason']}")
-        thinking = (result["fallback"] or {}).get("thinking") if result["chosen"] == (result["fallback"] or {}).get("model") else ""
-        extra = f" --thinking {thinking}" if thinking else ""
-        print(f"   启动：pi -n <名字> --model {result['chosen']}{extra}")
+        print(f"   启动：pi -n <名字> --model {result['chosen']}")
     else:
         print(f"\n❌ {result['reason']}")
 
 
 def cmd_check_model(model: str) -> None:
     result = evaluate()
-    rows = result["rows"]
-    names = [r["model"] for r in rows]
+    names = [r["model"] for r in result["defaultRows"]]
     if model in names:
-        row = next(r for r in rows if r["model"] == model)
-        print(f"✅ {model} 在清单内（{row['detail']}）")
+        row = next(r for r in result["defaultRows"] if r["model"] == model)
+        print(f"✅ {model} 在默认名单内（{row['detail']}），无需授权")
         sys.exit(0)
-    fallback = result["fallback"] or {}
-    if model != (fallback.get("model") or "").strip():
-        print(f"❌ {model} 不在清单里，也不是兜底模型。清单：{', '.join(names)}")
+    auth = [r["model"] for r in result["authorizedRows"]]
+    if model in auth:
+        print(f"⛔ {model} 在授权名单内：必须用户当轮明确同意，命令末尾加 # AI_AUTHORIZED_MODEL")
         sys.exit(1)
-    if not fallback.get("enabled", True):
-        print(f"❌ 兜底模型已在清单里停用：{model}")
-        sys.exit(1)
-    if result["usable"]:
-        detail = "；".join(f"{r['model']}（{r['detail']}）" for r in rows if r["level"] in ("ok", "unknown"))
-        print(f"❌ 兜底模型只在清单内模型全部没额度时才用。现在还有可用额度：{detail}")
-        sys.exit(1)
-    print(f"✅ 清单内模型全部没有额度（{'、'.join(names) or '清单为空'}），允许走兜底 {model}")
-    thinking = fallback.get("thinking")
-    if thinking:
-        print(f"   记得带 --thinking {thinking}")
-    sys.exit(0)
+    print(f"❌ {model} 不在两个名单里。默认名单：{', '.join(names)}；授权名单：{', '.join(auth)}")
+    sys.exit(1)
 
 
 def main() -> None:

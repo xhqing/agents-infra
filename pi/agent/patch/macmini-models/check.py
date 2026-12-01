@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""macmini 可用模型清单的校验 / 连通测试。
+"""macmini 可用模型两档清单的校验 / 连通测试。
 
-2026-11-12 用户立：
-  - macmini 上默认只用 magpie 的免费模型；
-  - 可用模型清单由用户动态维护：2026-11-12 为 hy4free 与 deepseek-v4.1-flash-1017，
-    2026-11-13 用户又授权加入 hy4std（标准计费通道，消耗 WorkBuddy Free plan 的 credits）。
+2026-12-01 用户立：macmini 上能用的模型分两档——
+  - defaultModels（默认名单）：无需用户授权即可用；
+  - authorizedModels（授权名单）：需用户当轮明确授权才可用（命令末尾 # AI_AUTHORIZED_MODEL）。
+原来的「自动兜底」取消，不再有其他可用模型。
 
 用法：
-  python3 ~/.pi/agent/patch/macmini-models/check.py           # 校验清单格式并打印
-  python3 ~/.pi/agent/patch/macmini-models/check.py --ping    # 另外在 macmini 上逐个实测可用性
+  python3 check.py           # 校验两档清单格式并打印
+  python3 check.py --ping    # 另外在 macmini 上逐个实测可用性
 
 改清单：直接编辑 allowlist.json（守卫实时读取，无需重启会话）。
 """
@@ -23,7 +23,7 @@ REMOTE = "mac-mini"
 PI = "/Users/mac/.local/node/bin/pi"
 
 
-def load() -> list[dict]:
+def load() -> dict:
     try:
         data = json.loads(ALLOWLIST.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -32,35 +32,18 @@ def load() -> list[dict]:
     except json.JSONDecodeError as e:
         print(f"❌ 清单不是合法 JSON：{e}")
         sys.exit(1)
-    models = data.get("models")
-    if not isinstance(models, list) or not models:
-        print("❌ 清单缺少非空的 models 数组")
-        sys.exit(1)
-    bad = [m for m in models if not isinstance(m, dict) or not str(m.get("model", "")).strip()]
-    if bad:
-        print(f"❌ 有 {len(bad)} 个条目缺少 model 字段：{bad}")
-        sys.exit(1)
-    return models
-
-
-def load_fallback() -> dict | None:
-    """读 fallback 字段（可选）。有就校验 model 非空，没写就返回 None。"""
-    try:
-        data = json.loads(ALLOWLIST.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-    fb = data.get("fallback")
-    if not isinstance(fb, dict):
-        return None
-    model = str(fb.get("model") or "").strip()
-    if not model:
-        print("❌ fallback 字段缺少 model")
-        sys.exit(1)
-    thinking = fb.get("thinking")
-    if thinking is not None and not isinstance(thinking, str):
-        print("❌ fallback.thinking 必须是字符串（如 max）")
-        sys.exit(1)
-    return fb
+    result = {}
+    for key in ("defaultModels", "authorizedModels"):
+        items = data.get(key)
+        if not isinstance(items, list) or not items:
+            print(f"❌ 清单缺少非空的 {key} 数组")
+            sys.exit(1)
+        bad = [m for m in items if not isinstance(m, dict) or not str(m.get("model", "")).strip()]
+        if bad:
+            print(f"❌ {key} 有 {len(bad)} 个条目缺少 model 字段：{bad}")
+            sys.exit(1)
+        result[key] = items
+    return result
 
 
 def ping(model: str) -> bool:
@@ -86,25 +69,24 @@ def ping(model: str) -> bool:
 
 
 def main() -> None:
-    models = load()
+    spec = load()
     print(f"清单：{ALLOWLIST}")
-    print(f"条目：{len(models)} 个")
-    for m in models:
-        print(f"  - {m['model']}  ({m.get('display', '')})")
-    fb = load_fallback()
-    if fb:
-        state = "启用" if fb.get("enabled", True) else "停用"
-        print(f"\n兜底（{state}）：{fb['model']}  思考等级 {fb.get('thinking') or '(未设)'}")
-        print("（清单内模型全部没额度时才走兜底；判定与选择器：python3 pick.py）")
-    else:
-        print("\n（没有 fallback 字段：清单内模型全没额度时无模型可用，只能向用户汇报）")
+    for key, label in (("defaultModels", "默认名单（无需授权）"), ("authorizedModels", "授权名单（需用户当轮明确授权）")):
+        items = spec[key]
+        print(f"\n{label}：{len(items)} 个")
+        for m in items:
+            extra = f"  思考等级 {m['thinking']}" if m.get("thinking") else ""
+            print(f"  - {m['model']}  ({m.get('display', '')}){extra}")
     if "--ping" in sys.argv:
         print("\nmacmini 实测（经 magpie 隧道）：")
-        results = [ping(m["model"]) for m in models]
+        results = []
+        for key in ("defaultModels", "authorizedModels"):
+            for m in spec[key]:
+                results.append(ping(m["model"]))
         if not all(results):
             print("\n❌ 有模型不可用：先跑 `bash ~/.pi/agent/patch/magpie-tunnel/install.sh --status` 查隧道 / magpie，再向用户汇报原因。")
             sys.exit(1)
-        print("\n✅ 清单内模型全部可用")
+        print("\n✅ 两档清单内模型全部可用")
     else:
         print("\n✅ 清单格式正确（加 --ping 可实测）")
 
