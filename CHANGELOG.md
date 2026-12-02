@@ -9,6 +9,13 @@
 
 > 按全局 CLAUDE.md「同步动作只记权威源的 CHANGELOG」规矩：通用能力的同步只记本文件，**不记到各业务 agent 项目**（如 DayTradingAgent 等）的 CHANGELOG，避免污染那些项目自己的变更记录。
 
+## [2.4.1] - 2026-12-02
+
+- **变更**：cmux 新终端默认进入 herdr-core 本机终端，接入方式改为 `hc attach`。
+  **为什么改**：用户要求 cmux 开终端自动进 herdr-core；初版 `hc run` 只等程序结束再打印屏幕，新终端没有提示符、不能输入，属功能缺陷，发补丁修复。
+  **改了什么**：`apps/cmux/config.ghostty` 的 `command` 改为 `/bin/zsh /Users/xhq/.local/bin/hc-local-shell`（先 `hc run --bg` 建终端，再 `hc attach` 接入），并同步镜像。
+  **回归风险**：无（只影响新开的终端，已有终端不变；删掉 `command` 行并 `cmux reload-config` 即恢复原生 shell）。
+
 ## 2026-12-02
 
 - **变更（2026-12-02）**：cmux 新终端默认进入 herdr-core 本机终端，接入方式改为 `hc attach`。
