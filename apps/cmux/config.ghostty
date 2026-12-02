@@ -9,11 +9,12 @@
 # 改完执行 `cmux reload-config` 生效（终端原地刷新，不用重启 App）。
 
 # ── 新终端默认进 herdr-core 的本机终端（2026-12-02 用户要求）──────────────
-# cmux 新开终端窗口时跑 `hc run`：在 herdr-core 上新建一台本机 shell 终端，
-# 画面流式接进当前 cmux 面板；终端归 herdr-core 管（hc ls 可见、可 attach）。
-# 用绝对路径是因为 GUI 启动的 cmux 不继承登录 shell 的 PATH，找不到 ~/.local/bin/hc。
+# cmux 新开终端窗口时跑 hc-local-shell：在 herdr-core 上新建一台本机 shell 终端，
+# 再 `hc attach` 接进当前面板（hc run 只等结束再打印，不能实时输入，别用它）。
+# 脚本在 ~/.local/bin/hc-local-shell，不放在仓库里；用绝对路径是因为 GUI 启动的
+# cmux 不继承登录 shell 的 PATH，找不到 ~/.local/bin/hc。
 # 不想要时删掉下面这行、跑 `cmux reload-config` 即恢复原生 shell。
-command = /Users/xhq/.local/bin/hc run
+command = /bin/zsh /Users/xhq/.local/bin/hc-local-shell
 
 # 主题：GitHub Dark Default（与 Ghostty 那边保持一致）
 theme = GitHub Dark Default
