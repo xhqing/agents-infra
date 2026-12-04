@@ -3,8 +3,8 @@
  *
  * 用途：在每个 pi 会话的界面底部动态显示「当前任务标签」——
  *   - 会话空闲         `◦ <标签>`（暗色，标签挂着）
- *   - agent 干活中      `⏳ working: <标签>`（强调色，agent_start 自动切）
- *   - 干完（settled）   `✅ done: <标签>`（成功色，agent_settled 自动切）
+ *   - agent 干活中      `⏳ Working: <标签>`（强调色，agent_start 自动切）
+ *   - 干完（settled）   `✅ Done: <标签>`（成功色，agent_settled 自动切）
  *
  * 状态栏文案统一英文（2026-12-04 用户立）：标签本身也要求模型用英文生成（≤ 8 词）。
  *
@@ -205,9 +205,9 @@ export default function (pi: ExtensionAPI): void {
 				return;
 			}
 			const text = working
-				? theme.fg("accent", `⏳ working: ${label}`)
+				? theme.fg("accent", `⏳ Working: ${label}`)
 				: done
-					? theme.fg("success", `✅ done: ${label}`)
+					? theme.fg("success", `✅ Done: ${label}`)
 					: theme.fg("dim", `◦ ${label}`);
 			ctx.ui.setStatus(STATUS_KEY, text);
 		} catch {

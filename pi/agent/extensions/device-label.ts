@@ -5,11 +5,11 @@
  * **是不是原生 shell**——看截图、看录屏时分不清会话开在哪台机器、哪种终端里。
  * 用 `ctx.ui.setStatus` 放在 footer 状态行（跨渲染保留，会话结束自动消失）。
  *
- * 四种取值（2026-12-04 用户指定原文；herdr-core 的要带上终端编号，如 t34）：
- *   current terminal: macbook herdr-core terminal/t34
- *   current terminal: macbook native-shell terminal
- *   current terminal: macmini herdr-core terminal/t34
- *   current terminal: macmini native-shell terminal
+ * 四种取值（2026-12-04 用户指定原文，句中单词首字母大写）：
+ *   Current Terminal: macbook herdr-core terminal/t34
+ *   Current Terminal: macbook native-shell terminal
+ *   Current Terminal: macmini herdr-core terminal/t34
+ *   Current Terminal: macmini native-shell terminal
  *
  * 判定口径：
  *   - 机器：hostname 含 mac-mini / macmini → macmini；否则 macbook
@@ -34,7 +34,7 @@ function label(): string {
 	const machine = isMacmini() ? "macmini" : "macbook";
 	const hcId = process.env.HC_TERMINAL_ID?.trim();
 	const terminal = hcId ? `herdr-core terminal/${hcId}` : "native-shell terminal";
-	return `current terminal: ${machine} ${terminal}`;
+	return `Current Terminal: ${machine} ${terminal}`;
 }
 
 export default function (pi: ExtensionAPI) {
