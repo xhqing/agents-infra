@@ -13,6 +13,18 @@
 
 - **镜像同步（2026-12-04）**：从全局 `~/.pi/agent` 单向发布。
   **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
+  **改了什么**：7 个文件——
+  - `pi/agent/docs/magpie-quota.md`
+  - `pi/agent/extensions/device-label.ts`
+  - `pi/agent/extensions/magpie-quota.ts`
+  - `pi/agent/patch/ghostty-watch/README.md`
+  - `pi/agent/patch/ghostty-watch/shell-hook.zsh`
+  - `pi/agent/patch/ghostty-watch/watch.py`
+  - `pi/agent/extensions/device-label.ts.disabled`
+  **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
+
+- **镜像同步（2026-12-04）**：从全局 `~/.pi/agent` 单向发布。
+  **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
   **改了什么**：1 个文件——
   - `pi/agent/docs/agents-registry.md`
   **回归风险**：无（只同步内容，不改本仓库自身逻辑）。

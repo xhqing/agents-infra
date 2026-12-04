@@ -15,7 +15,9 @@
 
 typeset -g _GW_DIR="${GHOSTTY_WATCH_STATE:-$HOME/.local/state/ghostty-watch}"
 
-# ---- 1. 上次的终止事件（只在真有 pending、且当前终端就是 Ghostty 时输出）----
+# ---- 1. 上次的终止事件（只在真有「系统终止硬证据」的 pending、且当前终端就是 Ghostty 时输出）----
+# 无系统终止证据的退出（多半是手动点红 x 关窗口）不再提示（2026-12-04 用户立）：只记日志，
+# 不留 pending；即便旧版本留下的无证据条目，这里也直接过滤掉、不打印。
 # 为什么限定终端：cmux 内嵌 libghostty，也会把 TERM_PROGRAM 设成 ghostty（2026-11-25
 # 实测），所以不能只看 TERM_PROGRAM，得看 cmux 自己的 CMUX_BUNDLE_ID。否则在 cmux 里
 # 新开一个终端，就会平白无故弹一段「ghostty 上次退出了」——两件事毫无关系，
@@ -28,15 +30,17 @@ try:
     items = json.load(open(sys.argv[1]))
 except Exception:
     sys.exit(0)
-if not isinstance(items, list) or not items:
+if not isinstance(items, list):
+    sys.exit(0)
+# 只渲染有系统终止硬证据的条目（evidence 字段优先，旧条目按原因关键词兼容）
+items = [ev for ev in items
+         if ev.get("evidence") or any(k in (ev.get("reason") or "") for k in ("杀掉", "崩溃", "危急"))]
+if not items:
     sys.exit(0)
 for ev in items:
-    reason = ev.get("reason") or ""
-    hard = any(k in reason for k in ("杀掉", "崩溃", "危急"))
-    title = "⚠  ghostty 上次是被系统终止的" if hard else "⚠  ghostty 上次退出了（没找到系统终止证据）"
     print("")
     print("\033[1;31m╔══════════════════════════════════════════════════════════════╗\033[0m")
-    print(f"\033[1;31m║  {title}\033[0m")
+    print("\033[1;31m║  ⚠  ghostty 上次是被系统终止的\033[0m")
     print("\033[1;31m╚══════════════════════════════════════════════════════════════╝\033[0m")
     print(f"  时间：{ev.get('time')}")
     print(f"  原因：{ev.get('reason')}")
