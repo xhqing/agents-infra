@@ -128,7 +128,8 @@ def parse_readme(text: str) -> dict:
             continue
         project = m.group(1)
         host = re.sub(r"<[^>]+>", "", cells[2]).strip() or None
-        subs = set(re.findall(r"https://github\.com/xhqing/([A-Za-z0-9_.-]+)", cells[-1]))
+        # 子项目可能挂在其它 owner 下（如 herdrdev/herdr-core），集合比对只取仓库名。
+        subs = set(re.findall(r"https://github\.com/[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+)", cells[-1]))
         subs.discard(project)
         agents[project] = {"host": host, "subs": subs}
         order.append(project)

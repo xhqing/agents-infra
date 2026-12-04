@@ -9,6 +9,18 @@
 
 > 按全局 CLAUDE.md「同步动作只记权威源的 CHANGELOG」规矩：通用能力的同步只记本文件，**不记到各业务 agent 项目**（如 DayTradingAgent 等）的 CHANGELOG，避免污染那些项目自己的变更记录。
 
+## 2026-12-04
+
+- **镜像同步（2026-12-04）**：从全局 `~/.pi/agent` 单向发布。
+  **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
+  **改了什么**：5 个文件——
+  - `pi/agent/docs/agents-registry.md`
+  - `pi/agent/patch/roster-sync/roster-sync-check.py`
+  - `pi/agent/skills/alma-lead/`
+  - `pi/agent/skills/alma-send-file/`
+  - `pi/agent/skills/alma-swarm/`
+  **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
+
 ## [2.4.1] - 2026-12-02
 
 - **变更**：cmux 新终端默认进入 herdr-core 本机终端，接入方式改为 `hc attach`。
