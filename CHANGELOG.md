@@ -13,6 +13,17 @@
 
 - **镜像同步（2026-12-04）**：从全局 `~/.pi/agent` 单向发布。
   **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
+  **改了什么**：6 个文件——
+  - `pi/agent/AGENTS.md`
+  - `pi/agent/extensions/agent-wait-banner.ts`
+  - `pi/agent/extensions/background-tasks.ts`
+  - `pi/agent/extensions/macmini-use/status.ts`
+  - `pi/agent/extensions/task-label.ts`
+  - `pi/agent/skills/macmini-use/SKILL.md`
+  **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
+
+- **镜像同步（2026-12-04）**：从全局 `~/.pi/agent` 单向发布。
+  **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
   **改了什么**：1 个文件——
   - `pi/agent/extensions/device-label.ts`
   **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
