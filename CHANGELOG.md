@@ -18,6 +18,11 @@
 
 ## 2026-12-02
 
+- **移除（2026-12-02）**：撤销 cmux 新终端默认进 herdr-core 的设置，恢复原生 shell。
+  **为什么改**：用户要求恢复原生 shell；herdr-core 接入方案虽已修好，但不再需要它作为新终端默认行为。
+  **改了什么**：`apps/cmux/config.ghostty` 删掉 `command` 及配套说明，同步镜像；本机 `~/.local/bin/hc-local-shell` 留在机器上但不再被调用。
+  **回归风险**：无（恢复 cmux 默认行为，实测新终端提示符显示当前目录、输入正常）。
+
 - **变更（2026-12-02）**：cmux 新终端默认进入 herdr-core 本机终端，接入方式改为 `hc attach`。
   **为什么改**：用户要求 cmux 开终端自动进 herdr-core；初版用 `hc run`，实测它只等程序结束再打印屏幕，新终端没有提示符、不能输入。改为先 `hc run --bg` 建终端、再 `hc attach` 接入，实测提示符与输入都正常。
   **改了什么**：`apps/cmux/config.ghostty` 的 `command` 从 `hc run` 改为 `/bin/zsh /Users/xhq/.local/bin/hc-local-shell`（脚本放本机、不入库）；同步镜像。
