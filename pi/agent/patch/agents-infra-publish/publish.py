@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把全局 `~/.pi/agent` 单向发布到 agents-infra 开源仓库（单 pusher：只在本机 / MacBook 上跑）。
+"""把全局 `~/.pi/agent` 单向发布到 agents-infra 开源仓库（单 pusher：默认只在本机 / MacBook 上跑）。
 
 为什么需要
 ----------
@@ -25,6 +25,9 @@
   publish.py --check    # 只检查是否已一致，不写任何东西
   publish.py --dry-run  # 显示会同步哪些文件，不提交
   publish.py --dir <仓库路径>   # 指定 agents-infra 仓库位置
+
+应急：本机（MacBook）不可达、且用户当轮明确要求确保 GitHub 同步时，在 macmini 上
+      用 PI_PUBLISH_FROM_MACMINI=1 python3 ... publish.py；用完整局唯一 pusher 纪律。
 """
 
 from __future__ import annotations
@@ -330,9 +333,10 @@ def main() -> int:
                     help="（已废弃，保留兼容）发布机已改成本机")
     args = ap.parse_args()
 
-    if is_macmini():
-        print("[ERR] 不要在 macmini 上发布：发布机是本机（MacBook）。\n"
-              "      macmini 上的 agents-infra clone 已按用户 2026-11-16 决定删除；在本机跑即可。")
+    if is_macmini() and os.environ.get("PI_PUBLISH_FROM_MACMINI") != "1":
+        print("[ERR] 不要在 macmini 上发布：默认发布机是本机（MacBook）。\n"
+              "      本机不可达且用户明确要求应急同步时，命令前加 PI_PUBLISH_FROM_MACMINI=1；"
+              "      此开关仅限当次，切勿常态化（两机同时发布会造重复 PR）。")
         return 2
 
     repo = Path(args.dir).expanduser()
