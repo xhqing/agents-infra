@@ -52,7 +52,7 @@ macmini_status()          # 看两机实时负载，判断该不该分流时用
 
 **输入框下方会亮一行状态提示（2026-11-04 用户立）**：只要真的在用 macmini——调 `macmini_run`
 / `macmini_status`、敲 `/macmini …`、或直接 `ssh mac-mini …`——pi 输入框正下方就显示
-`🖥  当前使用的是 macmini（算力机）`；后台任务（`background: true`）会一直亮到远端进程跑完，
+`🖥  using macmini (compute machine)`（2026-12-04 起状态栏文案统一英文）；后台任务（`background: true`）会一直亮到远端进程跑完，
 其余情况工具调用结束即撤。所以这一行的含义是确定的：**亮着 = macmini 此刻确实被占用，
 撤掉 = 没在用了**。它是事实反映、不是装饰：不要为了让它亮着而动 macmini，也不要在回复里
 再解释一遍这个提示。已知覆盖边界：`background_run` 里直接嵌 `ssh mac-mini …` 的写法只跟到

@@ -211,7 +211,8 @@ export default function backgroundTasks(pi: ExtensionAPI) {
 
 	// ---- 与全局 agent-wait-banner 扩展联动 ----
 	// 后台任务运行期间，会话界面（footer 状态行）显示
-	// 「🟥🟥🟥 还有后台进程在运行中，请稍等 🟥🟥🟥」，避免用户误以为会话已空闲而关掉窗口。
+	// 「🟥🟥🟥 background tasks still running, please wait 🟥🟥🟥」（状态栏文案统一英文），
+	// 避免用户误以为会话已空闲而关掉窗口。
 	// 协议：pi.events 事件 `agent-wait-banner:activity`，载荷 { source, active }。
 	const ACTIVITY_EVENT = "agent-wait-banner:activity";
 	const ACTIVITY_SOURCE = "background-tasks";

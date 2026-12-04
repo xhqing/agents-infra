@@ -3,12 +3,14 @@
  *
  * 用途：在每个 pi 会话的界面底部动态显示「当前任务标签」——
  *   - 会话空闲         `◦ <标签>`（暗色，标签挂着）
- *   - agent 干活中      `⏳ 正在处理：<标签>`（强调色，agent_start 自动切）
- *   - 干完（settled）   `✅ <标签>`（成功色，agent_settled 自动切）
+ *   - agent 干活中      `⏳ working: <标签>`（强调色，agent_start 自动切）
+ *   - 干完（settled）   `✅ done: <标签>`（成功色，agent_settled 自动切）
+ *
+ * 状态栏文案统一英文（2026-12-04 用户立）：标签本身也要求模型用英文生成（≤ 8 词）。
  *
  * 标签来源两种：
  *   1. **自动（默认开启）**：agent 每干完一轮，把最近的会话片段发给当前会话的模型，
- *      总结成一句不超过 30 字的标签（如「调研任务标签方案并写出扩展」），自动替换旧
+ *      总结成一句不超过 8 个单词的英文标签（如「restore device-label extension」），自动替换旧
  *      标签；干活途中先拿用户这轮的输入当临时标签，干完后再用总结替换。
  *      「继续」「continue」这类续接输入不覆盖旧标签（isContinuation 判定）——
  *      它们只是让 agent 接着干、不含新任务信息；否则长任务跑到一半，标签会被这类词洗掉。
@@ -151,8 +153,8 @@ export function condenseForLabel(raw: string): string {
 
 const SUMMARY_SYSTEM_PROMPT = [
 	"你是 pi 会话标签生成器。你会收到一段会话片段（用户消息、助手回复、工具结果）。",
-	"请用不超过 30 个字概括这个会话当前在处理什么任务、或刚完成了什么，像给会话贴一个一眼能看懂的标签。",
-	"要求：只输出标签文本本身；不要引号、句号、换行、任何前后缀（如「总结：」「标签：」）；用中文；提炼任务主题，不要照抄用户原话的长句。",
+	"请用不超过 8 个单词概括这个会话当前在处理什么任务、或刚完成了什么，像给会话贴一个一眼能看懂的标签。",
+	"要求：只输出标签文本本身；不要引号、句号、换行、任何前后缀（如「总结：」「标签：」）；一律用英文（footer 状态栏统一英文）；提炼任务主题，不要照抄用户原话的长句。",
 ].join("\n");
 
 /** 落盘的持久状态（「正在处理」是瞬态、不落盘）。 */
@@ -203,9 +205,9 @@ export default function (pi: ExtensionAPI): void {
 				return;
 			}
 			const text = working
-				? theme.fg("accent", `⏳ 正在处理：${label}`)
+				? theme.fg("accent", `⏳ working: ${label}`)
 				: done
-					? theme.fg("success", `✅ 完成：${label}`)
+					? theme.fg("success", `✅ done: ${label}`)
 					: theme.fg("dim", `◦ ${label}`);
 			ctx.ui.setStatus(STATUS_KEY, text);
 		} catch {

@@ -31,9 +31,9 @@ import { execRemote, shq } from "./remote.ts";
 /** widget 的 key（多扩展共用 widget 区，各自占自己的 key）。 */
 const WIDGET_KEY = "macmini-use";
 
-/** 指示器文案（计数 > 1 时补任务数，好让用户知道不止一件事在跑）。 */
-const LABEL = "🖥  当前使用的是 macmini（算力机）";
-const labelWith = (n: number) => `🖥  当前使用的是 macmini（算力机 · ${n} 个任务）`;
+/** 指示器文案（状态栏统一英文，2026-12-04 用户立；计数 > 1 时补任务数，好让用户知道不止一件事在跑）。 */
+const LABEL = "🖥  using macmini (compute machine)";
+const labelWith = (n: number) => `🖥  using macmini (compute machine · ${n} tasks)`;
 
 /** 前台登记的超期时限：tool_result 因故没回来时，别让指示器永久挂着（30 分钟）。 */
 const INFLIGHT_TTL_MS = 30 * 60_000;
