@@ -1,6 +1,11 @@
 {
   "_说明": "roster-sync-check.py 的豁免清单：登记有意暂不同步到公开 README 名册的条目，必须写理由 + 日期。没有理由的豁免等于没查。格式：missing_in_readme（registry 有、README 无）/ extra_in_readme（README 有、registry 无）/ agents（整行 Agent）。",
-  "missing_in_readme": [],
+  "missing_in_readme": [
+    {
+      "repo": "Herdr 手机端 app",
+      "reason": "2026-12-04：闭源官方应用，无 GitHub 仓库；README 名册（双语）已实际列出 Herdr mobile app / Herdr 手机端 app，链接为官网 https://herdr.dev/mobile/。检查脚本按 github.com/<owner>/<repo> 提取子项目名，识别不到官网链接，故豁免（条目本身已同步）。"
+    }
+  ],
   "extra_in_readme": [],
   "agents": []
 }
