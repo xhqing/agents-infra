@@ -8,8 +8,9 @@ SIGKILL 掉，既不崩溃、也没有任何提示，窗口凭空消失。光靠
 做法（纯标准库，不依赖第三方包）：
   * LaunchAgent 常驻，每 5 秒扫一次 ghostty 进程与它的子会话；
   * 某个 PID 消失时归因：查 unified log 的 memorystatus 记录 / 崩溃报告 / shell 心跳的 clean 标记；
-  * 事件写 ~/.local/state/ghostty-watch/events.log，并留一份 pending，等下次开终端时在
-    shell 里打印横幅（这才是「一定知道」的保证——你总会再开终端）；
+  * 事件写 ~/.local/state/ghostty-watch/events.log；只有**有系统终止硬证据**的事件才
+    额外留一份 pending，等下次开终端时在 shell 里打印横幅（这才是「一定知道」的保证——
+    你总会再开终端）；无证据（多半是手动关窗口）只记日志；
   * 同时尽力发一条系统通知（失败不影响主流程）。
 
 用法：
@@ -424,10 +425,11 @@ def _ips_matches(path: Path, pid: int, cmd: str) -> bool:
 def classify(pid: int, rec: dict) -> tuple[str, list[str], str]:
     """归因，返回 (原因, 注记, 处置)。
 
-    处置三档（2026-11-19 用户纠正误报后定的口径）：
-      manual     —— 所有会话都有 exit 记录 = 用户自己关的，只记日志；
-      suspicious —— 无系统终止证据、也不确定（缺 exit 记录），只记日志 + 终端横幅；
-      alert      —— 有硬证据（memorystatus / 崩溃报告 / jetsam）或内存危急，立即通知。
+    处置两类（2026-12-04 用户立，取代 2026-11-19 的口径）：
+      manual / suspicious —— 用户自己关的（含点红 x 关窗口：zsh 收 SIGHUP 不执行 zshexit，
+                             同样没有 exit 记录，与「被强制终止」在证据上无法区分）
+                             与无系统终止证据的，一律只记日志、不提示；
+      alert     —— 有硬证据（memorystatus / 崩溃报告 / jetsam）或内存危急，立即通知 + 留横幅。
     """
     notes: list[str] = []
     beats = shell_heartbeats()
@@ -683,6 +685,14 @@ def handle_disappear(pid: int, rec: dict) -> None:
         append_event(lines)
         return
 
+    # 无系统终止证据：点红 x 关窗口时 zsh 收 SIGHUP、不执行 zshexit，同样没有 exit
+    # 记录，与「被强制终止」在证据上无法区分，而用户的常态操作就是关窗口。
+    # 2026-12-04 用户立：这类不提示（不通知、不留横幅），只记日志。
+    if verdict == "suspicious":
+        lines.append("          · 未提示（无系统终止证据，按手动关闭处理）")
+        append_event(lines)
+        return
+
     # 先把 pending 落盘（通知可能卡在网络上，不能让它拖住“一定知道”的那条路）
     add_pending({
         "time": now_str(),
@@ -691,12 +701,8 @@ def handle_disappear(pid: int, rec: dict) -> None:
         "peak_mb": rss_mb,
         "sessions": sessions,
         "notes": notes,
+        "evidence": True,
     })
-
-    if verdict == "suspicious":
-        lines.append("          · 未即时通知（无系统终止证据；下次开终端时看横幅）")
-        append_event(lines)
-        return
 
     channel = notify("ghostty 被终止", "\n".join(body_lines))
     if isinstance(channel, tuple):
