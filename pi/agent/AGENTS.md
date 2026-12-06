@@ -1,5 +1,7 @@
 # User Preferences
 
+> 本文件只写当前生效的规则。规则的由来、事故经过与历史沿革见 `docs/rules-history.md`（按需读，不常驻）。
+
 ## Language
 
 - 默认使用**中文（简体中文）**输出，覆盖两类出口：**输出到会话的回复**与**写入磁盘的落盘文件**（文档、CHANGELOG、README、复盘、注释等凡 AI 生成的文字内容一律默认中文；文件名按「文件命名规范」另用英文命名）。除非用户明确要求使用其他语言（如用英语提问、明确要求用英语），或上下文明显需要用其他语言（如代码注释、英文原文引用），否则一律使用中文；用户用英语提问时用英语回答。本文件中「中文」二字默认即指**标准普通话 + 简体中文文字**。以下几条（普通话行文、排版、中文标点）约束中文输出——默认输出中文，故常态适用；用其他语言输出时按该语言的习惯表达。
@@ -48,9 +50,9 @@
 - **例外：用户主动触发的 `/commit`、`/bump`、`/release`、以及 `/add` 预检完全干净后的自动衔接即明确授权**，直接执行完整流程、无需再列命令确认（再问是多余的反 confirm）——`/commit` = 当次 `git commit` + `git push`（不执行 `git add`，只提交用户已自行 git add 暂存的内容；在非 main 分支上 push 后顺手建 PR——**remote main 的直推可用性视仓库实际保护状态而定、不全局默认锁定**：已开保护的仓库走 PR + CI 合并、未开的可直推 main（技能自动分流），现状与操作见 `~/.pi/agent/docs/repo-branch-protection.md`，详见 commit skill）；`/add` = 预检两段扫描（可疑内容块留工作区）+ 干净文件入暂存区（2026-09-22 起，见 add skill；触发来源含用户输入与 bump skill 改完版本号文件后的自动衔接——2026-10-02 起），**预检完全干净时授权自动延伸**：预检结果「至少 1 个文件加入暂存区 + 需人工过目 0 个 + 不建议入库 0 个」→ 直接衔接 commit skill 完整流程（`git commit` + `git push`，2026-10-01 用户立，减少二次介入；其第 10 步检测到未 bump 时会自动走 `/bump` → `/add` → `/commit` → `/release` 发版链，2026-10-02 起（2026-11-25 起：自最新 tag 以来 main 上有 fix / feat 前缀的提交就触发，不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 与纯文档 / chore 类不发版；工具强制 `release-on-fix-feat.ts`，不许询问用户）；有需人工过目 / 不建议入库的文件时停在 add 阶段、不衔接）；`/bump` = 当次版本号 bump 改动 + **自动衔接 `/add` → `/commit` → `/release` 整条发版链**（2026-10-02 起；用户主动输入 `/bump` 或 commit skill 第 10 步自动衔接即预授权整条链，链条各环节安全阀——add 的人工过目清单、commit 的敏感扫描 / cache 检测、release 的异常暂停——照常生效）；`/release` = 当次 `git tag -a` + 推 tag + `gh release create` + **构建并上传构建产物**（**产物按项目声明为准**：项目规则 / 技能 / cache 明确声明要产物才构建上传，未声明则默认不带产物、不询问，也不因历史 assets 暂停——2026-10-04 立；构建需绕过工具限制时直接用打包工艺解决——临时中转 README、补 `--baseContentUrl` 等，不因「要不要产物」打断流程；tag 已存在、Release 已存在、工作区脏、CHANGELOG 缺条目等异常安全阀仍暂停询问）；**触发来源两种**（2026-10-02 修订；2026-11-25 修订自动来源门禁）：用户主动输入，或 **commit skill 流程末尾（第 10 步）的自动衔接**——`/commit` 完整成功且满足「在 main 与远端同步 + 工作区 / 暂存区干净 + 自最新 tag 有新提交**且含 fix / feat 前缀的提交（2026-11-25 用户立：「有 fix 就要发版」——不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 不算，纯文档 / chore 类不发版、不 bump；由 `release-on-fix-feat.ts` 巡检强制，不许询问用户）**」时：版本就绪 → 自动进入发版流程；未就绪 → 自动先走 `/bump` → `/add` → `/commit` 链条补齐版本（不提示、不询问——用户 2026-10-02「不要提示我 bump」），就绪后自动发版；该自动衔接属用户立规时的预授权链路、无需二次确认，详见 commit skill 第 10 步。逐次确认规则针对的是 AI 自主发起的 git 写操作，不适用于用户主动触发的这些 skill。
 - **常设授权：其它 agent 仓库有待提交内容 → 自动委派，不必询问用户（2026-10-04 用户立）**：凡「检查到或得知」某个 agent 项目的仓库有该提交却未提交的内容，**直接 `agent_call` 那个 agent、让它用自己的 `/add` → `/commit` 流程处理**，不要拿这个问题去问用户。详见「工作规则 · 会话间协作」节。
 - **常设授权：工作区 / 暂存区有待提交内容 → 直接提交，不必再问（2026-10-04 用户立；2026-11-03 加分支限制）**：用户明确「**下次工作区或暂存区有待提交的内容就直接触发 /add 或者 /commit 提交，不用问我**」。即：凡发现有待提交内容（工作区有改动、或暂存区有未提交内容），**直接按 add skill / commit skill 流程执行**，不再逐次征得同意；**授权的是流程、不是跳过检查**——skill 自身的全部安全阀（gitleaks + AI 语义预检、敏感内容扫描、cache 检测、需人工过目即停在 add 阶段、发版异常暂停等）照常生效。
-  - **⚠️ 仅限非 main 分支（2026-11-03 用户立；2026-11-05 改为「自动搬运」；2026-11-24 改为「当场拦」）**：**local main 只剩两个职责——① 生成 worktree、② 被 remote main 快进同步**，它不承载任何写操作。所以在 main 分支上**不直接触发 add / commit**（工具强制：`git-main-guard.ts` 已拦截 main 上的 `git add` / `git commit` / `reset` / `rebase` / `cherry-pick` / `revert` / `am` / `checkout -B main` / `branch -f main` / `update-ref refs/heads/main` / 非快进 `pull`）。
-    - **main 工作区一出现改动就自动搬运（2026-11-05 用户立，所有 Agent 遵循；2026-11-16 修订搬运方式）**：直接跑 `python3 ~/.pi/agent/patch/worktree-adopt/worktree-adopt.py --repo <主工作区>`——脚本自动建 worktree + 功能分支、逐路径把改动复制过去，**复制后主工作区保留原样**（不再立即清理：PR 走完之前主工作区照常显示改动后的内容，避免「改动被搬走后短暂变回旧版本」的观感），校验一致后输出 `WORKTREE=` / `BRANCH=` / `HOLD=1`，交给 add / commit skill 在 worktree 上走完预检 → 提交 → PR。**PR 合并完成后回到主工作区跑 `worktree-adopt.py --finalize --repo <主工作区>`**：逐路径比对「主工作区内容」与 `origin/main`，全部一致（证明改动已进 main）才丢弃工作区改动并 `merge --ff-only`；一处不一致就停下报错、**绝不盲删**。**不询问、不汇报**，效果等于「原来在 main 上自动触发 /add 与 /commit」。旧行为（复制后立即清理）保留为 `--move`。工具强制：`main-wip-guard.ts` 两层——① **当场拦**（2026-11-24 加）：`write` / `edit` 工具与 bash 写动作（重定向、`sed -i`、`cp` / `mv` / `tee` / `chmod` / `mkdir` / `rm` 等）命中「停在 main 的主工作区」时直接 block，提示改用 `worktree-adopt.py` 或先建 worktree（逃生门：bash 加 `# AI_AUTHORIZED_MAIN_WIP`，write / edit 用 `touch ~/.pi/agent/state/main-wip-allow` 开 10 分钟窗口）；② `agent_settled` 时对「cwd 仓库 + 本会话经 `git -C` 触及的仓库 + 本会话建过 worktree 的主仓库」发现「main + 有改动 + 暂存区空 + 两个模式开关都 auto」就自动给会话下发指令并触发新一轮（无冷却、无次数上限；同一处改动不重复催，改动变了或用户发新消息即重新催）。
-    - **文件正被用户打开时照常搬运，收尾只比内容（2026-11-16 立，2026-11-22 修订）**：搬运（adopt）只把改动**复制进新 worktree**、主工作区一个字节都不动，所以文件在 cmux 里开着不影响它——照常搬，不再拒绝（旧行为保留为 `--strict-open`，退回可用）。真正会写磁盘的是收尾（`--finalize`）：它先逐个比对「主工作区内容」与 `origin/main`，**全文逐字节一致才 restore**——所以还原后文件内容一个字节都不变，只有 mtime 变（编辑器可能提示「文件已在磁盘上更改」，重载后内容相同）。若比对不一致（agent 在你的基础上又改过），直接拒绝收尾、绝不盲删。**为什么改**：旧规则把保护提前到了无副作用的动作上，会形成死锁——文件一直开着 → 改动永远搬不走 → local main 永远无法快进（实测：公告发了 v1.5.0、本地主工作区还停在 v1.4.0 两天）。
+  - **⚠️ 仅限非 main 分支**：**local main 只剩两个职责——① 生成 worktree、② 被 remote main 快进同步**，它不承载任何写操作。所以在 main 分支上**不直接触发 add / commit**（工具强制：`git-main-guard.ts` 已拦截 main 上的 `git add` / `git commit` / `reset` / `rebase` / `cherry-pick` / `revert` / `am` / `checkout -B main` / `branch -f main` / `update-ref refs/heads/main` / 非快进 `pull`）。
+    - **main 工作区一出现改动就自动搬运（所有 Agent 遵循）**：直接跑 `python3 ~/.pi/agent/patch/worktree-adopt/worktree-adopt.py --repo <主工作区>`——脚本自动建 worktree + 功能分支、逐路径把改动复制过去，**复制后主工作区保留原样**（不再立即清理：PR 走完之前主工作区照常显示改动后的内容，避免「改动被搬走后短暂变回旧版本」的观感），校验一致后输出 `WORKTREE=` / `BRANCH=` / `HOLD=1`，交给 add / commit skill 在 worktree 上走完预检 → 提交 → PR。**PR 合并完成后回到主工作区跑 `worktree-adopt.py --finalize --repo <主工作区>`**：逐路径比对「主工作区内容」与 `origin/main`，全部一致（证明改动已进 main）才丢弃工作区改动并 `merge --ff-only`；一处不一致就停下报错、**绝不盲删**。**不询问、不汇报**，效果等于「原来在 main 上自动触发 /add 与 /commit」。旧行为（复制后立即清理）保留为 `--move`。工具强制：`main-wip-guard.ts` 两层——① **当场拦**：`write` / `edit` 工具与 bash 写动作（重定向、`sed -i`、`cp` / `mv` / `tee` / `chmod` / `mkdir` / `rm` 等）命中「停在 main 的主工作区」时直接 block，提示改用 `worktree-adopt.py` 或先建 worktree（逃生门：bash 加 `# AI_AUTHORIZED_MAIN_WIP`，write / edit 用 `touch ~/.pi/agent/state/main-wip-allow` 开 10 分钟窗口）；② `agent_settled` 时对「cwd 仓库 + 本会话经 `git -C` 触及的仓库 + 本会话建过 worktree 的主仓库」发现「main + 有改动 + 暂存区空 + 两个模式开关都 auto」就自动给会话下发指令并触发新一轮（无冷却、无次数上限；同一处改动不重复催，改动变了或用户发新消息即重新催）。
+    - **文件正被用户打开时照常搬运，收尾只比内容**：搬运（adopt）只把改动**复制进新 worktree**、主工作区一个字节都不动，所以文件在 cmux 里开着不影响（旧行为保留为 `--strict-open`）。收尾（`--finalize`）先逐个比对「主工作区内容」与 `origin/main`，**全文逐字节一致才 restore**，所以还原后内容一个字节都不变、只有 mtime 变（编辑器可能提示「文件已在磁盘上更改」，重载后内容相同）；比对不一致就拒绝收尾、绝不盲删。
     - 脚本拒绝执行时（暂存区有内容 / 冲突未解决 / add-mode 或 commit-mode 为 manual）就停下，不要绕过（暂存区红线、模式开关由用户控制）。
     - 唯一例外是用户当轮明确授权在 main 上直接操作（命令末尾加 `# AI_AUTHORIZED_ADD_MAIN` / `# AI_AUTHORIZED_COMMIT_MAIN`）。
 - **自动 add 开关：add-mode（2026-10-31 用户立，工具强制）**：用户想先看**工作区相对暂存区**的改动（`git diff`）时，需要按项目暂停自动 add——否则 AI 一看到改动就放进暂存区、`git diff` 就空了。命令：`add-mode manual [路径]`（暂停自动 add）、`add-mode auto [路径]`（恢复）、`add-mode toggle`、`add-mode status [路径]`、`add-mode list`；用户可以在会话里直接说「把这个项目的 add 切成手动」，由 AI 执行（路径可显式指定，如 `add-mode manual ~/Developer/xxx`）。**暂停期间**：① AI 不主动走 `/add`、不执行 `git add`，改动原样留在工作区；② 只有用户当轮消息明确要求 add / 提交时才执行，且照常走 add skill 全流程与安全阀；③ 收尾巡检跳过该仓库。**粒度**：登记的是目录，该目录及其所有子目录（含子项目仓库）都生效；省略路径时默认取当前 git 仓库根。**main 分支恒为关闭、只能关闭（2026-11-04 用户立）**：目标目录停在 `main` / `master` 时，`add-mode status` 恒显示「已关闭（main 分支强制关闭）」，`add-mode auto` 在 main 上不生效（条目可被移除，但状态仍是关闭）——与 `git-main-guard` 在 main 上硬拦 `git add` 同一套口径；**只有非 main 分支 / worktree** 上才可能处于开启状态（新建 worktree 默认开启，除非其目录被某条 manual 条目覆盖）。**边界**：开关由用户决定，AI 不得自行切换。**工具强制**：`~/.pi/agent/extensions/add-mode-guard.ts`（系统提示注入 + 用户无要求时硬拦 `git add`），`redundant-ask-guard.ts` / `settle-repo-check.ts` 读状态联动；命令与说明在 `~/.pi/agent/patch/add-mode/`，状态文件 `~/.pi/agent/state/add-mode.json`。**输入框斜杠命令（用户入口）**：用户可直接在 pi 输入框敲 `/manual-add` / `/auto-add` / `/add-mode`（扩展注册的真命令，直接执行、不经模型）；这三个只是用户入口，**AI 不调用斜杠命令**（工具列表里没有），AI 侧改开关一律走 shell 命令 `add-mode ...`，且只有用户明确要求时才切。
@@ -64,7 +66,7 @@
 
 **铁律（按顺序执行）**：
 
-1. **开工先建 worktree（2026-11-03 强化：任何项目里的任何写操作，第一步就是生成 worktree）**：任何任务（含文档、杂事）动代码前，先在主仓库同级建独立 worktree + 功能分支（`git worktree add ../<仓库名>-<事项> -b <分支名>`），**改动只在 worktree 的分支上做**；不在主工作区里改、不在 main 上改。目的：避免同一工作区被多个会话同时写而互相污染（2026-11-02 用户立规的直接起因）。
+1. **开工先建 worktree（2026-11-03 强化：任何项目里的任何写操作，第一步就是生成 worktree）**：任何任务（含文档、杂事）动代码前，先在主仓库同级建独立 worktree + 功能分支（`git worktree add ../<仓库名>-<事项> -b <分支名>`），**改动只在 worktree 的分支上做**；不在主工作区里改、不在 main 上改。目的：避免同一工作区被多个会话同时写而互相污染。
    - **worktree 目录名必须「本仓库名 + 事项」（2026-11-09 用户立，工具强制）**：格式 `<仓库名>-<事项>`，例如 `~/Developer/turn-diff-fix-empty-diff`、`~/Developer/cmux-double-paste`、`~/Developer/dev-agent-rename-subproject`。**禁止用「其它项目名 / Agent 项目名 + 子项目名」拼**——像 `~/Developer/dev-agent-turn-diff` 这种名字，用户一眼看不出它到底是 turn-diff 子项目的 worktree、还是 dev-agent 主仓库的分支（它是后者），在文件系统里失去归属感。两条硬判据：① 名字里的**第一个项目名必须是本仓库名**；② **事项 slug 不许恰好等于另一个项目 / 子项目的名字**（`dev-agent-turn-diff` 这种「事项撞上子项目名」的形态同样禁止，改成 `dev-agent-rename-subproject` 这类能看出在做什么的写法）。**子项目的工作就在子项目仓库的 worktree 里做**：`git -C ~/Developer/<子项目> worktree add ~/Developer/<子项目>-<事项> -b <分支>`，不要跑到 Agent 项目仓库里给子项目建 worktree。工具强制：`worktree-name-guard.ts` 拦截违规的 `git worktree add` / `git worktree move`。
    - **漏了这一步也不留尾巴（2026-11-05 用户立；2026-11-16 补收尾步）**：main 工作区上已经冒出改动时，不用问、不用汇报——直接 `worktree-adopt.py` 把改动搬进新 worktree（见「Git 写操作」节的自动搬运条），再走 add / commit；**PR 合并后补跑 `worktree-adopt.py --finalize --repo <主工作区>` 收尾**（确认改动已进 `origin/main` 才丢弃工作区改动并快进），否主工作区会一直挂着与 main 内容相同的「改动」。
    - **local main 只剩两个职责（2026-11-03 用户立）**：① **生成 worktree**；② **被 remote main 快进同步**（`git merge --ff-only origin/main`）。除此之外 main 上**不做任何写操作**——不改文件、不 `git add`、不 `git commit`、不 `reset` / `rebase` / `cherry-pick` / `revert` / `am`、不改 main 引用。工具强制：`git-main-guard.ts` 对 main 上的上述子命令一律拦截（并按 `merge-base --is-ancestor` 做**后置审计**：`refs/heads/main` 或停在 main 的 HEAD 发生非快进移动时向会话告警，只告警不阻塞）；钩子层 `pa-main-guard.sh` 在 `pre-commit` / `pre-merge-commit` / `pre-rebase` 三档拦私有仓库（公开仓库交给 GitHub 服务端）；add / commit skill 的**自动触发在 main 上被禁用**（只在非 main 分支自动触发）。
@@ -73,8 +75,7 @@
 2. **一切改动走 PR**：worktree 分支 → push → 开 PR（目标 main）→ CI 门禁 → auto-merge（squash）→ remote main → 本地 main 用 `--ff-only` 同步。**本地 main 只用于同步，不产生提交、不直接推送**。
 3. **main 保护是仓库层的硬约束**：PR 必过、required check、分支最新（strict）、线性历史、只允许 squash、禁 force push、禁删除、管理员同样受限。
    - **新建仓库一律必须 strict 模式的 PR CI（2026-11-03 用户立，适用范围为新建立的项目仓库）**：新仓库（新建 Agent 项目、新建子项目、任何新入队的团队仓库）上线时必须同时具备三件套——① 至少一个**在 PR 上会真实跑的** CI 检查（确实没有测试可跑的项目也要补一个最轻量的检查，如 lint / 语法检查 / 构建；**不存在「没 CI 就豁免」的例外**）；② 该检查**挂成 required status check**（CI 跑了但不拦合并等于没门禁）；③ `required_status_checks.strict = true`（要求分支最新）。一键配置与全量审计脚本见 `~/.pi/agent/patch/branch-protection/`。
-   - **为什么 strict 是必须的**：非 strict 时，PR B 可以拿「旧 main」上通过的 CI 直接合并——PR A 刚合进 main 的新测试从未在 B 上跑过，回归防护网就漏了。strict 保证每个 PR 的 CI 都跑在「最新 main + 该 PR」的合并结果上，此前所有已合并 PR 的测试自动成为后来者的防护网。
-   - **存量已全部补齐（2026-11-03 同日，用户追加要求「28 个不合规的仓库也统一执行最新标准」）**：全团队 37 个仓库（18 个 Agent 项目 + 19 个子项目）已 100% 合规——其中 26 个仓库补了统一的 `validate` 检查（仓库卫生 + 语法检查，加一份 `.github/workflows/validate.yml` + `.github/scripts/validate.py`），2 个已有 CI 的直接挂上现有检查。新建仓库照本条执行；随时可用 `~/.pi/agent/patch/branch-protection/branch-protection.sh audit` 核对。
+   - 存量仓库已 100% 补齐（26 个补了统一的 `validate`：仓库卫生 + 语法检查，`.github/workflows/validate.yml` + `.github/scripts/validate.py`）。新建仓库照本条执行；随时用 `~/.pi/agent/patch/branch-protection/branch-protection.sh audit` 核对。
 4. **分支命名**：`feat/<功能>`、`fix/<缺陷>`、`chore/<事项>`，一个分支只做一件事。
 5. **公开为默认、允许私有仓库；开发路径由「可见性」决定（2026-11-23 用户立，取代「pi-team 必须全 public + 私有归 pi-alt-team」）**：团队只有一个身份 `pi`、一套规则（本文件）。仓库怎么开发只看一条：`gh repo view --json isPrivate`——
    - **公开仓库**：走本条第 1~4 的 GitHub 服务端机制（branch protection + PR + CI + strict + auto-merge），一切照旧。
@@ -146,16 +147,11 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 
 ### 判据是「谁消费它」，不是文件后缀
 
-这条口径是 2026-11-08 讨论后确立的，看的是产物的**功能性**而不是它的格式：
+看产物的**功能性**，不看格式：
 
-- 一段内容被**程序**消费、直接改变程序行为 —— 是软件。典型例子：源码、脚本、配置、扩展，以及 **agent 规则文件**（`AGENTS.md`、`.pi/` 下的 skills / prompts / extensions）。判断方法：删掉它或改写它，程序行为会不会变？会 → 软件。`AGENTS.md` 虽然也是 `.md`，但它是加载进 LLM 上下文、约束 agent 行为的指令，与源码等价——**同类的 `tsconfig.json`、`Dockerfile`、`Makefile` 全是纯文本，从来没有人说它们不是软件**。
-- 一段内容被**人**消费、以阅读为目的 —— 不是软件。典型例子：书籍、文章、教程、手记、随笔。
-- **拿不准 → 暂停新建、直接问用户**，不得自行推断后动手。许可证一旦写进 git 历史就长期存在，选错的返工成本远高于问一句。
-
-**为什么软件不用 CC、文档不用 MIT**（两个方向都有硬理由）：
-
-- Creative Commons 官方**不建议**将 CC 许可证用于软件：CC 许可不含专利授权条款、无源码分发要求、与现有软件许可证组合时兼容性复杂。拿 CC 覆盖软件项目是违背许可方自己的指引。
-- MIT 原文授权对象是 `this software and associated documentation files`，对纯文字作品是「用语错位」；而且 MIT 只强制「保留声明」、不强制「以指定方式署名」，拿不到文字作品最在意的「转载注明出处」。
+- 被**程序**消费、直接改变程序行为 → 软件（源码、脚本、配置、扩展，以及 **agent 规则文件** `AGENTS.md`、`.pi/` 下的 skills / prompts / extensions）。自检：删掉或改写它，程序行为会不会变？
+- 被**人**消费、以阅读为目的 → 非软件（书籍、文章、教程、手记）。
+- **拿不准 → 暂停新建、问用户**，不得自行推断。
 
 ### 版权声明行格式（两种许可证一致）
 
@@ -163,30 +159,26 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 Copyright (c) <起始年份>[-<最新年份>] xhqing and contributors
 ```
 
-四条规则，每条都有理由，不要自行改写：
+四条规则，不得改写（理由见 `docs/rules-history.md`）：
 
-1. **主体写 `xhqing`（GitHub 用户名），不写真名**。笔名在法律上与真名效力相同（《著作权法》第十条署名权允许署笔名），而 handle 唯一性更强、可通过账号控制权自证、且写进公开历史后不暴露真实身份。真名只在「作品自愿登记」与「诉讼」这两个场景下于官方系统内使用，**不进仓库**——真名一旦提交进 git 历史就是永久明文，清除只能重写全部历史 + force push。
-2. **必须带 `and contributors`**（2026-11-09 用户立，取代 2026-11-08 的「不写 `and contributors`」）。用户明确希望项目尽可能多地吸引外部贡献，这个写法向潜在贡献者释放一个明确信号：项目欢迎贡献、且承认贡献者的权利。它**不构成著作权转让**——只是对「存在多元权利主体」的承认，与下方 CONTRIBUTING 约定（贡献者保留著作权）一致；先把主体 `xhqing` 写在前，则即使 future 贡献者身份未定，声明仍能落到一个具体的法律主体上。
-3. **不写个人主页链接**（2026-11-09 用户立，取代 2026-11-08 的「尖括号内放主页 URI」）。版权行保持简洁；可追溯信息由仓库 URL 与 git 提交历史承担（提交记录带时间戳、不可伪造，取证能力不依赖这行链接）。
-4. **禁止再用 `All Contributors`**（2026-11-08 起废弃，现行仍有效）。它与 `xhqing and contributors` 的区别在于**有没有可以落地的法律主体**：`xhqing and contributors` 以真实个人为先导主体，能落进《最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释》（法释〔2002〕31 号）第七条所称「署名的自然人」，拿到「署名即视为权利人」的举证推定；而 `All Contributors` 是纯集合、无主体，落不进上述主体范围，且不含任何可追溯标识。两者看着像，法律效果差很多，**不要混淆、不要图省事用旧的**。
+1. **主体写 `xhqing`（GitHub 用户名），不写真名**——真名不进仓库（一旦提交进 git 历史就是永久明文）。
+2. **必须带 `and contributors`**。
+3. **不写个人主页链接**——可追溯性由仓库 URL 与 git 历史承担。
+4. **禁止用 `All Contributors`**——无落地法律主体，与上面写法法律效果差很多。
 
-### 贡献者版权与许可（CONTRIBUTING 文件，2026-11-09 用户立）
+### 贡献者版权与许可（CONTRIBUTING 文件）
 
-每个项目**必须有两个文件**：`CONTRIBUTING.md`（英文）与 `CONTRIBUTING_cn.md`（中文），写清两件事：
+每个公开项目**必须有两个文件**：`CONTRIBUTING.md`（英文）与 `CONTRIBUTING_cn.md`（中文），写清两件事（缺一不可，理由见 `docs/rules-history.md`）：
 
-1. **贡献者的版权归贡献者本人**——提交 PR 不会把著作权转让给项目或维护者（《著作权法》第二十七条：转让著作权须订立书面合同，提交 PR 不构成转让；署名权作为人身权本就不可转让）。
-2. **贡献默认按项目许可证授权**——提交 PR 即视为同意以项目自身许可证（软件项目 MIT / 非软件项目 CC BY 4.0）授权本项目使用、修改、再分发其贡献。
-
-两条缺一不可：只写第 1 条，项目拿不到合法的分发许可（版权行声称 `and contributors`，但你没被授权用他的代码）；只写第 2 条，贡献者会担心权利被拿走，反而降低贡献意愿。
-
-**为什么必须有**：版权行改成 `xhqing and contributors` 之后，如果不把「贡献者保留著作权 + 贡献按 MIT/CC BY 授权」写清楚，就会出现「声明说有多元权利主体、但没人知道各自是什么权利」的空档——这既是对贡献者不诚实，也给项目埋下权利瑕疵。这两份文件就是把话说清楚的地方。
+1. **贡献者的版权归贡献者本人**——提交 PR 不构成著作权转让。
+2. **贡献默认为项目许可证授权**——提交 PR 即视为同意以项目自身许可证（软件 MIT / 非软件 CC BY 4.0）授权本项目使用、修改、再分发其贡献。
 
 **模板位置**：`~/.pi/agent/patch/contributing-template/`（`CONTRIBUTING.md` / `CONTRIBUTING_cn.md`）。模板正文含占位符 `{{LICENSE_NAME}}`，**拷过去后必须按项目根 `LICENSE.md` 的实际许可证名称替换**（映射表见该目录的 `README.md`）——**不要假设项目是 MIT**（2026-11-09 踩过：一个批量脚本硬编码 MIT，把 `cmux` 的 GPL-3.0-or-later 和 `ToolCallingRules` 的 PolyForm Noncommercial 都写成了 MIT）。认不出的许可证**暂停问用户**，不得猜。新建项目直接拷模板（不要重新编），存量项目在迁移版权行时一并补上。
 
 ### 两种许可证的文件怎么写
 
 - **MIT 项目**：`LICENSE.md` 放标准 MIT 全文（版权行换用上面格式），不手写、不改条款正文。
-- **CC BY 4.0 项目**：`LICENSE.md` **只放官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文，原样照收、一字不加**——GitHub 的许可证识别（licensee）只在文件是**零追加的纯官方文本**时才认得出 CC BY 4.0；加了版权行或说明段落就变成「Other / NOASSERTION」（2026-11-11 实测三版对照：版权行放顶部 → Other；版权行改到全文末尾 → 仍 Other；纯全文 → `cc-by-4.0` ✅；对照 `microsoft/autogen` 与 `EbookFoundation/free-programming-books` 两个仓库，也都是纯全文）。**所以版权声明行与许可要点、署名要求写进 `README.md` / `README_cn.md` 的版权段**（那里本来就要求有版权与署名段，由 commit skill 第 9a 步保证），不在 `LICENSE.md` 里重复。**放全文而不是只放链接**——只写一句「详见链接」同样识别失败。
+- **CC BY 4.0 项目**：`LICENSE.md` **只放官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文，原样照收、一字不加**——GitHub 许可证识别只在零追加的纯官方全文上认得出 CC BY 4.0，加版权行或说明段落就变成 `Other / NOASSERTION`。版权声明行与许可要点、署名要求写进 `README.md` / `README_cn.md` 的版权段（由 commit skill 第 9a 步保证），不在 `LICENSE.md` 里重复。**放全文而不是只放链接**。
 
 - **内容型项目里附带的脚本是附属物，不强调代码（2026-11-12 用户立）**：CC BY 4.0 项目里的构建脚本、同步脚本、CI 配置（例如博客的 `deploy.py` / `scripts/` / `.github/`）只是为了把内容发出去，属附属物。**许可说明、许可页面、README 版权段都不必单独交代它们的授权**，也不要把「代码也在这个许可下」写成一条——写上去就把读者的注意力引到了不重要的地方。用户原话：「代码不强调，不是重点，以后 CC BY 4.0 许可的内容都不用强调代码的问题，代码只是附属物。」自检一句：**读者会为了这些代码来这个仓库吗**？答案是「不会」，就不要提代码。项目性质的判定不变（仍按「谁消费它」）——本条只管怎么表述，不管怎么定性。
 
@@ -220,7 +212,7 @@ Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors (original Ghostty pr
 Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 ```
 
-原版权行一字不改——MIT 的 `The above copyright notice … shall be included in all copies` 就是这个义务，删了或改成自己的名字就直接违约。
+原版权行一字不改（删了或改成自己的名字就违约）。
 
 2. **兼容性判断后直接执行，不再暂停询问**——按上方「许可证继承」表定该用什么许可证，定完就写、不必回头问用户。只有一种情况要停：**上游根本没有许可证**（没有授权就无法分发，这不是选择问题）。
 
@@ -237,13 +229,11 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 
 5. **贡献者的代码同样分两层**：外部贡献者提交的新代码，按 CONTRIBUTING 约定（版权归贡献者、按项目许可证授权）；若他修改的是上游代码，仍受上游许可证约束。
 
-**为什么这条重要**：fork 项目最常见的两类法律事故——① 把自己的许可证覆盖到上游代码上（直接违反上游许可、同时让自己失去合法使用权）；② 上游的著佐权传染了自己新写的代码却不自知（GPL 场景下公开分发却标成 MIT，即违约）。两类都靠「先看上游许可证、该继承就继承」避免。
-
 ### 存量项目
 
 存量项目的**版权行写法**不强制一次性全改，按批次迁移——每个仓库走自己的 worktree + PR + CI 流程，不要用脚本跨仓库直推 main。
 
-**但许可证类型必须按性质核，不因「建得早」而豁免（2026-11-11 修订，起因 blog 事故）**：2026-11-08 之前建的项目**不是**「本就都是 MIT、正确」——当时那条表述把「存量」误当成了「都是软件」，于是文章型项目 blog（2021 年建、主体是博客文章）一直挂着 MIT 无人发现，直到 2026-11-11 被用户当场指出。正确口径：**性质决定类型，建得早不改变性质**——内容型存量项目（文章、书籍、博客、教程）就该改成 CC BY 4.0，改动面与新建时一致（`LICENSE.md` 换全文 + 徽章 + 版权段 + 两份 CONTRIBUTING + CHANGELOG + patch 版本发版）。
+**但许可证类型必须按性质核，不因「建得早」而豁免**：性质决定类型——内容型存量项目（文章、书籍、博客、教程）就该改成 CC BY 4.0，改动面与新建时一致（`LICENSE.md` 换全文 + 徽章 + 版权段 + 两份 CONTRIBUTING + CHANGELOG + patch 版本发版）。缘由见 `docs/rules-history.md`。
 
 **工具强制（2026-11-11 立）**：
 - `python3 ~/.pi/agent/patch/license-check/license-check.py` —— 扫 `~/Developer` 下全部仓库，输出「仓库 / 许可证 / 性质 / 结论（OK / MISMATCH / REVIEW）」，`MISMATCH` 即类型与性质不对应；`--repo <路径>` 只查一个。粗筛，`REVIEW` 交人判（判据看内容被谁消费）。
@@ -296,9 +286,9 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 
 ## 团队结构参考（按需读取，指针节）
 
-**统一身份（2026-11-23 用户立，取代 2026-11-11 起的 pi / pi-alt 双身份）**：团队只有一个身份 `pi`、一套全局规则（本文件）、一套工具（skills / extensions / patch）——**架构上没有「第二套配置目录」这回事**。仓库怎么开发由**可见性**判定：公开仓库走 GitHub 服务端（PR + CI + branch protection），私有仓库走本地门禁（`pa-merge.sh` + 全局 git 钩子），见上面「开发流程：worktree + PR」节第 5 条。私有项目与公开项目共用同一份注册表、名册、镜像与技能，唯一区别是业务内容不外泄，对外只写「项目名 + 链接」。沿革与退役记录见 `~/.pi/agent/docs/pi-alt-team.md`。
+**统一身份**：团队只有一个身份 `pi`、一套全局规则（本文件）、一套工具（skills / extensions / patch）——**架构上没有「第二套配置目录」这回事**。仓库怎么开发由**可见性**判定：公开仓库走 GitHub 服务端（PR + CI + branch protection），私有仓库走本地门禁（`pa-merge.sh` + 全局 git 钩子），见上面「开发流程：worktree + PR」节第 5 条。私有项目与公开项目共用同一份注册表、名册、镜像与技能，唯一区别是业务内容不外泄，对外只写「项目名 + 链接」。沿革与退役记录见 `~/.pi/agent/docs/pi-alt-team.md`。
 
-团队共有 15 个 agent（三个小组 + 直属岗位；2026-10-26 注销 Hermes、2026-10-31 除名 Alfred 与 Tinker、2026-11-05 注销 Prometheus（项目降级为普通项目、归 Kit，2026-11-11 该项目更名为 agents-infra）、2026-11-13 除名 Hopper（测试定义权并入 Atlas / dev-agent，只覆盖其名下子项目）、2026-11-18 取消 cuAgent（computer-use 能力迁入 pi 全局）后从 21 减到 15，口径与 `docs/agents-registry.md` 智能体命名注册表的行数一致）。涉及以下场景时**先读对应文档再动手**（权威源在全局 `~/.pi/agent/docs/`，agents-infra 仓库的 `pi/agent/`（docs / skills / patch / AGENTS.md / extensions）为逐字节一致的开源镜像）：
+团队共有 15 个 agent（三个小组 + 直属岗位），口径与 `docs/agents-registry.md` 的智能体命名注册表行数一致（已注销的 agent 见该文档「已除名的 Agent」节）。涉及以下场景时**先读对应文档再动手**（权威源在全局 `~/.pi/agent/docs/`，agents-infra 仓库的 `pi/agent/`（docs / skills / patch / AGENTS.md / extensions）为逐字节一致的开源镜像）：
 
 - **新建 Agent 项目**：先读 `~/.pi/agent/docs/agents-registry.md`（名称查重 + 流水线位置）与 `~/.pi/agent/docs/new-agent-scaffold.md`（命名规则（**Agent 项目一律 `<职责>-agent` 全小写、连字符**，Non-agent 项目按「尽可能简单、体现职责」；项目是不是 Agent 项目看 README 的 `Type` 徽章是否为 `AI Agent`）、脚手架清单、README / logo / 徽章规范、`.gitignore` 必含项、开源到 GitHub 流程、双语 README 同步细则）。新建时向注册表追加新 agent 行**免确认**（仅限追加，不改已有行）。
 - **跨 agent 移交 / 推荐子任务**：读 `~/.pi/agent/docs/agents-registry.md`（注册表：名称、项目、职责、销售流水线、三小组分组）。
@@ -307,8 +297,7 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
   - **规则文件本体统一为 `AGENTS.md`、`CLAUDE.md` 弃用（2026-11-05 用户立）**：全局规则文件是 `~/.pi/agent/AGENTS.md`，各 Agent 项目的项目级规则文件本体一律是项目根的 `AGENTS.md`；**不再新建 / 保留 `CLAUDE.md` 实体副本，也不再挂 `AGENTS.md → CLAUDE.md` 软链接**（存量已全部改名）。依据：pi 的上下文文件候选顺序是 `AGENTS.override.md` > `AGENTS.md` > `CLAUDE.md`（`dist/core/resource-loader.js` 的 `loadContextFileFromDir()`），同一目录只加载第一个存在的文件——本体放在 `AGENTS.md` 后 `CLAUDE.md` 根本不参与加载，留着只是双份内容漂移的隐患。`.claude/` 目录本身仍按原口径「不新增、不维护」（2026-10-17 决定），其中的 `CLAUDE.md` 已迁出、不再是 agent 规则本体。
   - **子项目 `AGENTS.md` 是本仓库的实体文件**，写四件事：① 本项目是什么（一两句）；② 归哪个 Agent 负责；③ 会话角色边界（主工作区 main = subLeader、其它分支 worktree = Worker；Worker 干完向 Leader 汇报、不碰 local main、不建删 worktree）；④ 各类规则在哪（`.pi/APPEND_SYSTEM.md`、`DEVELOPMENT.md`、`CHANGELOG.md`、`TODO.md` 的索引）。**不写** Agent 项目的身份与规则副本——那些本来就不属于这个仓库。
   - **子项目 `.pi/` 也不引用 Agent 项目**：不写 `settings.json` 里的跨仓库资源路径。本项目需要什么就放进自己的 `.pi/{extensions,skills,prompts,themes}`（这四个目录本来就会被自动发现，不必写进 settings），或者干脆只留 `.pi/APPEND_SYSTEM.md` 一份硬约束。
-  - **为什么拆**（2026-11-08 用户原话：「二者的 AGENTS.md 和 .pi 目录之间应该完全无关才比较合适，只需要放本项目真实需要的项目规则和 .pi 目录下的工具文档或配置」）：① 跨仓库路径引用是**隐式依赖**——Agent 项目改名、子项目单独 clone、换机器，都会静默失效（pi 不报错，只是少加载东西）；② 两层压在同一个符号上只能靠「只允许追加、不许重述」的纪律压着，而那条纪律本身就说明两层混在一起有事；③ 实测下来那份引用九成是空的（Atlas 名下 8 个子项目引用的目录根本不存在），真带过来的少数几个还常常不搭（Chat 类技能出现在配置文件仓库里），属于噪声而非资产。
-  - **安全网不受影响**：全局 `~/.pi/agent/`（全部团队规则、`add` / `commit` / `bump` / `release` 技能、各类守卫扩展）在**任何目录**都会加载，与项目级配置无关——所以拆掉项目级交叉引用不会丢任何一条保护。
+  - **为什么拆**：跨仓库路径引用是隐式依赖（改名 / 单独 clone / 换机器都会静默失效，pi 不报错、只是少加载）；全局 `~/.pi/agent/` 在任何目录都会加载，拆掉交叉引用不会丢任何一条保护。
   - **边界**：子项目依然是「某 Agent 负责的项目」（归属记在 `docs/agents-registry.md`、写在各自 `AGENTS.md` 里），只是规则与配置**物理上各管各的**。历史沿革见 `docs/agents-registry.md` 同名节。
   - **会话角色由「cwd 所在项目 + 当前是否停在 main」决定（2026-11-25 用户重新定义，取代 2026-11-12 版）**：Agent 项目主工作区的 main 分支是 **agentLeader**；子项目主工作区的 main 分支是 **subLeader**；任何项目的非 main 分支 worktree 都是 **Worker**。`agent_call` / `agent_wake` 的 `dir` 允许四类目录：Agent 项目根 / Agent 项目的 git worktree / 已登记子项目根 / 子项目的 git worktree（worktree 通过 `.git` 里的 `gitdir:` 反查主仓库；角色按项目类型 + 该目录当前分支判定），其它目录拒绝；启动命令固定带 `-a`（子项目 `.pi/` 下有 `APPEND_SYSTEM.md` 等资源，会触发 pi 的项目信任提示；判据是 `.pi/` 下存在 `settings.json` / `extensions` / `skills` / `prompts` / `themes` / `SYSTEM.md` / `APPEND_SYSTEM.md` 任一项，后台会话无人应答会卡死）。**为什么**：子项目的专属规则与工具只能靠「cwd 落在子项目上」才被 pi 加载（pi 只读 cwd 这一层 `.pi/`，不向上继承），放在 Agent 会话里按路径做等于永远读不到。子项目映射表与细则见 `~/.pi/agent/docs/agents-registry.md`，分工流程见下节「Leader / Worker 分工」。
   - **子项目必须有 `.pi/APPEND_SYSTEM.md`（2026-11-07 起要求）**：子项目专属**硬规则**写进它（子项目会话 subLeader / Worker 启动即加载），详细说明留在 `DEVELOPMENT.md` / `ARCHITECTURE.md` 等普通文档按需查阅。存量子项目尚未补齐的，处理到那个子项目时顺手补上。
@@ -316,12 +305,12 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 ## Skill 编写纪律
 
 - **写 skill 必先依据 skill-creator**：新建 skill 或做内容性修改（SKILL.md 正文、description、references 组织等）前，先读 `~/.pi/agent/skills/skill-creator/`，按它的方法论写——Progressive Disclosure（description 常驻上下文、正文触发时加载且理想 <500 行、详情拆 references 按需加载）、description 要 pushy（明确列出触发场景、避免欠触发）。只改一两个错别字不必重走全流程；结构调整、新增章节、重写 description 必须以 skill-creator 为准。**description 长度 1024 是硬上限**（见下条，已工具强制）。
-- **description 硬上限 1024 字符（工具强制，2026-11-03 用户立）**：skill 的 `description` 是 Agent Skills spec 的**硬上限**——**1024 字符封顶**，按 JS `string.length` 计数（一个汉字算 1、一个 emoji 算 2）。超了 pi 每次启动都会打 `[Skill conflicts] description exceeds 1024 characters` 警告、skill 的触发描述被截断。**为什么工具强制**：这条规则早就写在 `skills/skill-creator/SKILL.md`（「hard gate——量它，别凭感觉」），但同一个错反复犯（2026-11-03 实测 `add` 1069、`commit` 1111 双双超限），用户原话「下次改 skill 的时候记住不要超过 1024 characters，记不住就工具强制」。**做法**：① 改 description 前后都跑 `python3 ~/.pi/agent/skills/skill-creator/scripts/check_description.py <SKILL.md>`（与加载器同口径，pass 才算交付）；② 超了就**把流程机制细节搬进正文**（分步动作、参数、边界分支都属于正文，这是 Progressive Disclosure 的正解），description 只留「干什么 + 什么场景必须触发 + NOT for 边界」，**不要为了压长度删触发词**；③ 留余量，别贴着 1024 写（正文式长 description 极易被下一次小改动推过线）。**工具强制**：`~/.pi/agent/extensions/skill-desc-guard.ts`——`write` / `edit` 目标为 `SKILL.md` 时先算出写入后的 description 长度，超限直接 block（放行两种例外：本次没动 description 的历史欠账、以及本次让它变短的修复过程）；shell 写入由 `tool_result` 后置实测提醒兜底。**无逃生门**（超了就是错的，pi 会一直告警）。
+- **description 硬上限 1024 字符（工具强制）**：**1024 字符封顶**，按 JS `string.length` 计数（汉字算 1、emoji 算 2）。超了 pi 每次启动会打 `[Skill conflicts] description exceeds 1024 characters` 警告、触发描述被截断。**做法**：① 改 description 前后都跑 `python3 ~/.pi/agent/skills/skill-creator/scripts/check_description.py <SKILL.md>`（与加载器同口径，pass 才算交付）；② 超了就**把流程机制细节搬进正文**（分步动作、参数、边界分支都属于正文，这是 Progressive Disclosure 的正解），description 只留「干什么 + 什么场景必须触发 + NOT for 边界」，**不要为了压长度删触发词**；③ 留余量，别贴着 1024 写（正文式长 description 极易被下一次小改动推过线）。**工具强制**：`~/.pi/agent/extensions/skill-desc-guard.ts`——`write` / `edit` 目标为 `SKILL.md` 时先算出写入后的 description 长度，超限直接 block（放行两种例外：本次没动 description 的历史欠账、以及本次让它变短的修复过程）；shell 写入由 `tool_result` 后置实测提醒兜底。**无逃生门**（超了就是错的，pi 会一直告警）。
 - **Skill 内容纯净性（核心可开源 + 私人信息用户级存放）**：所有 skill 的核心功能文件（SKILL.md / references / scripts / README / description）保持可开源标准，不含对 clone 者莫名其妙或无用的内容；本机私人信息（token / folder 标识、个人云盘结构与命名、本机环境细节、带「用户 X 日立」署名的规则出处、个人事件叙述）一律像凭证一样放 skill 目录下**被忽略的本机数据子目录**（如 backup 的 `endpoints/`），功能文件用占位符表达机器差异（如 `<folder-token>`）。通用坑与通用流程（对 clone 者有价值的）留在功能文件。新建 skill 按此设计；既有 skill 接触到时顺手清理。
 
 ## 规矩必须配套工具强制（元规则）
 
-任何规矩立下后，都要尽可能用工具强制辅助防遗忘——代码 / hook / settings deny 等硬约束落地，仅靠文本记录在 rules / skills / AGENTS.md 里不够（规矩刚立几分钟就被违反的实证：「远程禁复用窗口」立规后转头就用了 `open vscode://` URI）。能映射为可检测命令模式的规矩写进 pi 扩展（`~/.pi/agent/extensions/` 下的守卫，命中即拦截）；不能映射的（输出风格类）才只靠文本。改规矩时同步改对应的强制工具，两边不能脱节。工具强制是下限防线，文本管「判断与边界」。
+任何规矩立下后，都要尽可能用工具强制辅助防遗忘——代码 / hook / settings deny 等硬约束落地，仅靠文本记录在 rules / skills / AGENTS.md 里不够。能映射为可检测命令模式的规矩写进 pi 扩展（`~/.pi/agent/extensions/` 下的守卫，命中即拦截）；不能映射的（输出风格类）才只靠文本。改规矩时同步改对应的强制工具，两边不能脱节。工具强制是下限防线，文本管「判断与边界」。
 
 **本团队只用 pi，其它 harness 一律不维护**（用户 2026-11-11 立，两次加码后定稿：先是不修 Claude Code 侧，随后明确「除了 pi 以外的其它 harness 都不用维护，专注维护 pi，其它 harness 在本团队全局规则 / 工具以及所有项目的规则 / 工具中清理干净」）：
 
@@ -351,9 +340,9 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 
 ### 后台进程一律跑在 tmux 里（2026-11-16 用户立，工具强制）
 
-**所有后台进程都必须在 tmux 会话里运行，本机与 macmini 同此。** 用户原话：「在启动后台进程的时候所有后台进程都必须在 tmux 里面运行，这样保证工作不丢（即使当前前台窗口挂了）」「不论是本机还是 macmini，后台进程都要在 tmux 里面运行」。
+**所有后台进程都必须在 tmux 会话里运行，本机与 macmini 同此。**
 
-- **为什么**：`cmd &` / `nohup cmd &` / `setsid` 这类写法看着「已经放后台了」，但进程挂在终端或 1 号进程下，pi 窗口一关、终端一挂、SSH 一断，长任务跟着没——跑到一半的构建 / 转码 / 回测白跑。tmux 会话独立于终端存活，窗口挂了任务照跑、日志照写，重新 attach 就能看。
+- **为什么**：`cmd &` / `nohup` / `setsid` 挂在终端或 1 号进程下，窗口 / 终端 / SSH 一断任务就没；tmux 会话独立于终端存活，窗口挂了照跑、日志照写。
 - **怎么做**：① 本机后台任务一律用 `background_run` 工具——它内部就用 `tmux new-session -d` 启动，还会在任务结束时通知唤醒（不要自己再套 nohup）；② macmini 长任务用 `macmini_run` 的 `background:true`——远端同样开独立 tmux 会话（`pi-mm-<jobId>`）；③ 确有需要自己起会话时：`tmux new-session -d -s pi-<名字> -c <目录> '<命令> > <日志> 2>&1'`，会话名**必须 `pi-` 前缀**（判据依据见「会话间协作」节：`pi-` 前缀 = agent 建的、可被 agent 清理）；④ 「后台起、返回前等它」的同步用法可以带 `wait`。
 - **生命周期**：后台任务不随 pi 会话结束而终止（这正是规则的目的）——`background_run` 的任务在 tmux 里继续跑，重开窗口（同一会话 id）会自动「收养」回来继续报完成；要停用 `background_stop` 或 `tmux kill-session -t <pi-名字>`。任务结束（含异常终止）时 tmux 会话自行消失，不会长期堆积；定时清扫器（`session-sweep`）已排除 `pi-bg-*` / `pi-mm-*`，跑再久也不会被当僵尸会话清掉。
 - **工具强制**：pi 端扩展 `~/.pi/agent/extensions/bg-tmux-guard.ts`——`bash` 与 `macmini_run` 里出现 `nohup` / `setsid` / `disown` / `start-stop-daemon` / `daemonize`、或未被 tmux 包裹的后台 `&` 时直接拦截（引号内与 heredoc 正文里的 `&` 不误报；`&&` / `2>&1` / `&>` / `|&` 等合法形态放行），并给出四种合规写法；每轮还向系统提示注入一行提醒（预防优先）。逃生门：命令末尾加 `# AI_AUTHORIZED_BG_NO_TMUX`（仅限用户当次授权，例如确实要一个不受 tmux 管理的守护进程）。已知局限（诚实声明）：`bash -c "cmd &"` / `ssh host 'cmd &'` 这种把 `&` 塞进引号的间接写法识别不到——本守卫是下限防线，判断靠本条规则。
@@ -399,10 +388,7 @@ pi 只认 `AGENTS.override.md` / `AGENTS.md` / `AGENTS.MD` / `CLAUDE.md` / `CLAU
   - **临时产物** → 项目 `tmp/`（见上一节）；
   - **项目自己的脚本 / 配置** → 项目正式目录（`scripts/`、`tools/` 等，该提交就提交）；
   - **只对本机生效、又不想进仓库** → `.git` 内部（如该 worktree 的 gitdir）或项目外的本机配置目录。
-- **为什么**（三条，按严重程度排）：
-  1. **会静默失效**：`.pi` 是 pi 自己的配置目录，形态由 pi 决定、也会随模板重建而整体重置（历史上这里挂过 `../<Agent 项目>/.pi` 软链接）。把 git 钩子这类东西放进去，一旦该目录被替换成软链接、或按模板重建，`core.hooksPath` 指向的位置就不存在了——而 git 遇到不存在的 hooks 目录**不报错、不提示、直接跳过所有钩子**，保护无声消失，直到出事才发现。
-  2. **会被 pi 自己的逻辑误判或清走**：pi 启动会扫 `.pi/` 下的固定名字做迁移检查（实测：`.pi/hooks/` 被当成「已废弃的旧版钩子目录」，每次启动弹警告并要求按任意键），将来的清理逻辑同样会动这些路径。
-  3. **语义混淆、容易被整体重置**：重建项目配置、切换 `.pi` 的软链指向、换 worktree，都会顺手把混进去的东西带走。
+- **为什么**：① 该目录会随模板重建 / 换指向被整体重置，`core.hooksPath` 指过去就失效——而 git 遇到不存在的 hooks 目录**不报错、直接跳过所有钩子**，保护无声消失；② pi 启动会扫 `.pi/` 下固定名字做迁移检查（`.pi/hooks/` 会被当废弃目录反复告警）；③ 换 worktree / 重建配置会把混进去的东西带走。
 - **存量**：发现 `.pi/` 下有非 pi 内容，当场迁走并修好引用（如 `core.hooksPath`），不留在原地。
 - **全局 `~/.pi/agent/`**：同理——非 pi 资源的内容按团队既有约定放 `patch/`（自建脚本 / 补丁）、`docs/`（说明文档），不散放在 agent 根目录。
 - **工具强制**：`~/.pi/agent/extensions/pi-dir-guard.ts`——写 / 编辑类工具的目标路径落在 `.pi/` 下非白名单条目、shell 命令里「写动作 + `.pi/` 下非白名单条目」同时命中、或任何把 `core.hooksPath` 指向 `.pi` 的命令，一律拦截；只读命令（`ls` / `cat` / `grep`）与全局 `~/.pi/agent/` 不受影响。逃生门：命令末尾加 `# AI_ALLOW_PI_DIR`（须用户当次授权，不得擅自加）。
@@ -418,7 +404,7 @@ pi 只认 `AGENTS.override.md` / `AGENTS.md` / `AGENTS.MD` / `CLAUDE.md` / `CLAU
 pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印 `Error: Failed to load extension "…": ParserError: …` 和 `Hint: Start without extensions using "pi -ne"` 之后直接退出，整个 agent 变成不可用状态，只能人工修好再启动。所以「扩展代码里的一个字符写错」不是小失误，而是**把所有会话一起搞停**。
 
 - **适用范围**：pi 启动时会加载的扩展代码——`~/.pi/agent/extensions/**` 与 `<当前项目>/.pi/extensions/**` 下的 `.ts` / `.mts` / `.cts` / `.js` / `.mjs` / `.cjs`（`.tsx` / `.jsx` 除外：Node 类型擦除不支持 JSX）。技能脚本、项目源码、第三方 npm 包不在此列——它们写坏了不会让 pi 起不来。
-- **最常见的成因**：模板字符串里写了**未转义的反引号**。`` `只有 `~/.pi/agent` 与 …` `` 这种写法会把模板字符串提前闭合，正确写法是内部反引号加反斜杠：`\``。2026-11-04 的 `macmini-use/index.ts` 就是栽在这一处，导致 2026-11-05 一整天 `pi` 起不来。
+- **最常见的成因**：模板字符串里写了**未转义的反引号**——`` `只有 `~/.pi/agent` 与 …` `` 这种写法会把模板字符串提前闭合，正确写法是内部反引号加反斜杠：`\``。
 - **工具强制（`extensions/ts-syntax-guard.ts`）**：① `write` / `edit` 写入扩展目录时，先按「写入后的完整内容」用**pi 加载器同一个解析器**（Node `stripTypeScriptTypes`）校验，有语法错直接 block 并给出出错行与代码片段——坏内容根本落不了盘；② `bash` 执行后对比扩展文件 mtime，被改动的逐个复检，坏了就在工具结果里追加醒目告警（覆盖 `cat >` / `tee` / `sed -i` / `cp` / `mv` 这类旁路写入）。
 - **随时可手工复核**：`node ~/.pi/agent/patch/ts-syntax-check/check.mjs [目录…]`（无参数时查全局扩展目录 + 当前项目 `.pi/extensions`）。**成批同步 / 复制扩展代码之后（例如对齐 agents-infra 开源镜像）必跑一次**——手工复制不过守卫，只有事后核对能兜住。
 - **逃生门**：建 `~/.pi/agent/state/ts-syntax-guard-off` 可临时停用守卫，仅用于「解析器本身误报」这种极端情况；正常改代码永远不需要——解析器错了就该改代码，因为 pi 用的就是同一个解析器。
@@ -431,7 +417,7 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
 
 ### 工作环境：cmux 优先，VSCode 退役（2026-11-09 用户立，工具强制）
 
-用户 2026-11-09 立规：「团队整体工作流在任何时候以后都不使用 VSCode，逐渐实现从 VSCode 到 cmux 的过渡，只要碰到需要 VSCode 的时候就考虑能不能在 cmux 里面实现同样的功能。」立规的直接起因：AI 让用户「在 VSCode 里确认 README 渲染效果」，而他的工作环境早已是 **cmux**（自建终端 / 面板，`~/Developer/cmux`，日常跑着多个 pi 会话）——**别再让用户去开 VSCode 窗口**。
+团队日常环境是 **cmux**（自建终端 / 面板，`~/Developer/cmux`）；VSCode 已退役，**不要让用户去开 VSCode 窗口**。
 
 - **一律先想 cmux**：需要看渲染效果（Markdown / 图片 / diff）、跑命令、开面板、看输出，都先在 **cmux** 里完成。cmux 缺的能力，优先推动在 cmux 里实现（提需求、自己写补丁——cmux 是 Atlas 名下的子项目），而不是退回去用 VSCode。
 - **禁止主动启动或驱动 VSCode**：不执行 `code .` / `code <文件>` / `code --install-extension` / `code --folder-uri` / `codef`（全屏打开 VSCode 的 CLI），不用 `open` 开 VSCode 窗口。要用户「自己看一眼」时，给的是 **cmux 里的操作路径**；说「你在 VSCode 里确认一下」属违规。
@@ -444,10 +430,10 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
 
 ### 本机屏幕焦点禁止抢夺（未经授权禁止；取得当次授权可执行；钩子已硬拦截）
 
-用户的工作 Mac 就是他此刻正在用的机器——**未经授权抢走屏幕焦点的操作会直接打断用户**（窗口置顶 / 激活、菜单展开与点击、模拟按键 / 鼠标、AX 操控窗口位置与尺寸等）。2026-10-14 用户立规，原话：「本机焦点禁止抢夺」「以后也是一样」；立规起因是 AI 为排查 codef 故障在本机反复置顶窗口、开菜单、点平铺项，连续打断用户操作。**2026-10-14 深夜用户澄清口径**：「你可以跑抢焦点的程序，**前提是拿到我的授权**」——本机执行不是被绝对禁止，而是**必须先取得用户当次授权**；需要**看屏幕 / 真实点击拖拽**时用全局 computer-use 能力（见下文「电脑操作（computer-use）」节），跑普通脚本测试用不上它。
+用户的工作 Mac 就是他此刻正在用的机器——**未经授权抢走屏幕焦点的操作会直接打断用户**（窗口置顶 / 激活、菜单展开与点击、模拟按键 / 鼠标、AX 操控窗口位置与尺寸等）。本机执行不是绝对禁止，而是**必须先取得用户当次授权**；需要看屏幕 / 真实点击拖拽时用全局 computer-use（见下节）。
 
 - **未授权时被硬拦截**（工具层）：`osascript` 的焦点 / UI 操控（`keystroke`、`key code`、`pick menu`、`click menu item`、`frontmost`、`AXRaise`、`perform action`、设置窗口位置 / 尺寸、`activate`）、**直接调用 `codef`**（它按设计就是置顶窗口 / 开菜单 / 发按键的工具），以及**用 `open` 代开网页页面**（`open http(s)://…`、`open` 本地 `.html` 文件——浏览器 / 预览窗口会被带到前台抢走焦点）。只读查询（读窗口列表、系统日志等）不抢焦点、不受限。
-- **要给用户看的网页，一律把链接原文发给他、让他自己点开，不要用 `open` 代开**（2026-10-14 当晚用户追加立规：AI 在用户正看别的东西时打开了 tokenplus 页面抢走焦点，原话「下次不要帮我打开网页页面，给我链接就行」）。
+- **要给用户看的网页，一律把链接原文发给他、让他自己点开，不要用 `open` 代开**。
 - **执行方式（按优先级）**：① **本机执行**——先向用户说明理由与影响、取得**当次**明确授权，命令加标记 `# AI_AUTHORIZED_LOCAL_FOCUS` 后运行（授权不跨次复用）；② 想不打扰用户时——登录 **macmini** 执行（`ssh mac-mini`，GUI 会话已登录，可在其屏幕上自由测试）；③ **需要 computer-use 类 GUI 能力**（看屏幕 / 真实点击拖拽 / 输入）时——用**全局 computer-use**：落到本机需当次授权，macmini 直接可用（见下节）。
 - 未获授权不得执行本机抢焦点操作、不得擅自加标记；授权由用户当次明确给出。
 - **授权焦点用完必须归还（2026-11-06 用户立）**：拿到当次授权、执行完抢焦点的操作后，**必须把焦点交还给授权时用户所在的窗口**（通常就是发起授权的那条 pi 会话窗口）——用户要靠「焦点回来了」判断 AI 已经用完；不要停在被操作的应用上。做法：执行前记录当前前台 app（`lsappinfo front` 或等价查询），操作结束（含失败）后用 `osascript -e 'tell application id "<bundle id>" to activate'` 或等价方式切回；切回失败要如实说明「焦点可能仍留在 <app>，请手动切回」。这条只约束「归还」动作，**不构成新的抢焦点授权**——下一次抢焦点仍需重新取得当次授权。
@@ -461,7 +447,6 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
   - **本机（用户正在使用的 MacBook）——必须先取得用户当次明确授权**：GUI 自动化会真实占用屏幕、移动鼠标、夺走焦点，落到用户手头就会打断他（与「本机屏幕焦点禁止抢夺」同一立场）。授权形态：命令末尾加 `# AI_AUTHORIZED_LOCAL_COMPUTER_USE`，或创建授权文件 `~/.pi/agent/state/local-computer-use-allow`（用完删除）。授权不跨次复用。
 - **工具强制**：`~/.pi/agent/extensions/computer-use-guard.ts`——在 macmini 上一律放行；在本机拦两类动作：bash 命令里的 open-computer-use 调用形态（子命令 / npx 拉包 / app 二进制 / `open` 打开 app）、MCP 的 computer-use 工具调用，命中即给出上面的授权方法。环境变量 `PI_COMPUTER_USE_HOST=macmini|local` 可覆盖 hostname 判定（调试用）。
 - **新机器安装与就绪检查**：`npm i -g @qwen-code/open-computer-use@0.2.3`；**要求 macOS 14.0+**（二进制 `minos=14.0`，低于此版本一启动就 dyld 崩溃，无兼容构建）；首次使用需在目标机「系统设置 → 隐私与安全性」授予**辅助功能**与**屏幕录制**（TCC 授权只能人工点，脚本改不了）。查状态用 `open-computer-use permission-status`（只读）、引导授权用 `open-computer-use doctor`；实测通过 `list-apps` / `snapshot <app>` / `call get_app_state` 验证。
-- **沿革**：2026-10-08 曾决定彻底弃用（组件全清）；2026-10-09 恢复但限定只有 cuAgent 能用（项目级 MCP + ssh 到 macmini）；**2026-11-18 用户决定取消 cuAgent 这个智能体、把能力装进 pi 全局**——本机使用需授权（沿用「本机焦点禁止抢夺」的立场），macmini 直接可用。
 - 本机还留有其它 harness（Codex）与 cmux 各自自带的 computer-use 组件——非本团队安装、不在维护范围内，处置待用户决定。
 
 ### X / Twitter 查询必须带账号隔离（钩子已硬拦截）
@@ -475,7 +460,7 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
 
 ### 禁止 Agent 自行关闭 xpilot（必须用户授权；已硬拦截并向用户汇报）
 
-**xpilot 是本机全局出口，不是某个项目的私有进程。** 关掉它 = 本机所有走代理的流量一起断：AI 自己的老虎 API / 外部请求断、`system_proxy.enabled=true` 下用户浏览器等程序也断（stop 会摘掉系统代理设置）。**禁止任何 Agent 自己关闭 xpilot；确实需要关闭 / 重开时，必须先经用户授权。**（2026-10-27 用户立规。立规起因：AI 为「逐节点验证老虎白名单」用 `xpilot stop` + `xpilot start` 把 6 个节点挨个切了一遍、共停起 7 次，等于把本机出口掐断若干分钟——用户原话「你关了 xpilot 你自己也断了知道吗！」）
+**xpilot 是本机全局出口，不是某个项目的私有进程。** 关掉它 = 本机所有走代理的流量一起断：AI 自己的外部请求断、`system_proxy.enabled=true` 下用户浏览器等程序也断（stop 会摘掉系统代理设置）。**禁止任何 Agent 自己关闭 xpilot；确实需要关闭 / 重开时，必须先经用户授权。**
 
 - **禁止的动作**（无授权一律不得执行）：`xpilot stop`、`xpilot restart`、`xpilot uninstall-launchd`、`pkill` / `killall` / `kill` 指向 xpilot、`launchctl unload|bootout` xpilot 的守护项。
 - **放行的只读 / 非破坏动作**：`xpilot status`、`xpilot node list`、`xpilot test`（含 `--node <id>`，它另起临时实例、不动主代理）、`xpilot config show`、`xpilot switch`（只改配置、不影响运行实例，需 restart 才生效）。**验证节点 / 白名单优先用这些**，不要动主代理。
@@ -484,7 +469,7 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
 
 ### 密码库与密钥文件不得删除 / 移动（钩子已硬拦截）
 
-KeePass 数据库（`*.kdbx`）与密钥文件（`~/Key/` 下）是**丢了就回不来的东西**：内容无法重建，而文件同步会把本机删除**传到对端**（本地删一下 = 手机和 Mac 同时失去数据，只剩对端 `.stversions` 里的归档可救）。用户对此明确提过担心，所以定了硬规矩。
+KeePass 数据库（`*.kdbx`）与密钥文件（`~/Key/` 下）**丢了就回不来**：内容无法重建，而同步会把本机删除**传到对端**（本地删一下 = 手机和 Mac 同时失去数据）。
 
 - **禁止**对 `*.kdbx`、`~/Key/` 下的 keyfile、含 `KeePass` 的同步目录、`~/Sync` 根目录执行删除 / 移动 / 覆盖类操作（`rm` / `mv` / `unlink` / `shred` / `trash` / `truncate`、`find -delete`、用 `>` 重定向覆盖）。
 - **禁止**用写 / 编辑类工具（Write / Edit / MultiEdit）直接改写这些路径（无逃生门）——密码库只应由 KeePassXC / KeePassDX 自己读写。
@@ -519,7 +504,6 @@ KeePass 数据库（`*.kdbx`）与密钥文件（`~/Key/` 下）是**丢了就�
   - **简单任务不分发**：Leader 自己能做完的小修 / 一次性查询直接做；跨项目的修改仍交对应项目的 Leader / Worker，不越界。
   - **项目级旧表述**：各项目 `AGENTS.md` 里若还写 2026-11-12 版口径（「Agent 项目任何 worktree 都是 Leader / 子项目任何 worktree 都是 Worker」），以本节为准；接触该项目时顺手改。
   - **术语口径**：其它文档 / skill 里未加限定的「Leader」指该项目的负责 Leader（Agent 项目 = agentLeader，子项目 = subLeader），不再特指「Agent 项目会话」；「Worker」一律按本节定义（当前 worktree 的会话）。
-
 - **自动唤醒**：`agent_call` 会先检查目标会话是否在线；**不在线时用 `dir` 参数自动启动对方会话**，等它注册后再发消息。因此调用时尽量带上 `dir`。`dir` 允许四类：Agent 项目根（main → agentLeader）/ Agent 项目的 git worktree（Worker）/ 已登记子项目根（main → subLeader）/ 子项目的 git worktree（Worker）——按 `~/.pi/agent/docs/agents-registry.md` 校验、按目标目录当前分支判角色，其它目录会被拒绝。
 - **两种模式**：只需要对方知晓用 `mode: "send"`（以本会话身份发送、立即返回）；需要对方答复才能继续干活用 `mode: "ask"`（阻塞等待回复，默认超时 2 分钟，可用 `timeout_ms` 调整）。只想提前把对方会话拉起来，用 `agent_wake`。
 - **消息自带背景**：对方看不到本会话的上下文与对话历史，消息里要把背景、目标、期望对方做什么写完整。
@@ -537,15 +521,8 @@ KeePass 数据库（`*.kdbx`）与密钥文件（`~/Key/` 下）是**丢了就�
   - **清扫方式（2026-10-04 用户定：不挂系统定时器）**：改成「**agent 干完活收尾时顺手跑一次**」——已工具化为 pi 端扩展 `session-sweep.ts`（`agent_settled` 钩子自动巡视）：空闲 **≥ 6 小时**的明显僵尸自动清掉；**30 分钟 – 6 小时**的只列清单提示、**不自动杀**（很可能是刚用完或在等工作流反馈，误杀代价大）。要停就删/禁该扩展。
   - **脚本安全阀（2026-10-04 用鲜血换来）**：`session-sweep.py --kill` 在「`--idle-min < 10`」或「候选 > 3 个」时**拒绝执行**，除非显式 `--force`。背景：当日为测 kill 路径跑了 `--idle-min 0 --kill --kill-unknown`，把无客户端附着的会话（含正在跑提交流程的、在等工作流反馈的）一并清掉——要批量清先干跑看清单，再带 `--force`。
   - **工具化**：`~/.pi/agent/patch/session-sweep/session-sweep.py`（默认干跑、`--kill` 才真删）可做定期巡视；查列表 `tmux list-sessions -F "#{session_name}" | grep '^pi-'`。
-- **等待回复 / 后台任务运行期间的红色提醒（2026-10-09 立；2026-10-11 修订；2026-12-04 改样式）**：凡是委派了其它智能体、还在等回复的时候（`agent_call` / `intercom` 发出后、回复尚未到齐前），或者后台任务（如 pi 的 `background_run`）还在运行的时候，用户容易误以为任务已全部完成而关掉会话。**pi 端由扩展 `~/.pi/agent/extensions/agent-wait-banner.ts` 自动在 footer 状态行以红色字体显示提醒，agent 无需在消息里手写横幅**：
-
-  `background tasks still running, please wait`（红色字体）
-  （2026-12-04 用户立：footer 状态行文案统一英文，此前是「还有后台进程在运行中，请稍等」；**同日起不再用红方块 emoji 填充——太占空间，改红色字体**，色值取主题的 error 色）
-
-  显示时机：还有未完活动（send 待回信 / ask 阻塞中 / 项目扩展上报的后台任务运行中）且会话静止（不在输出 / 执行工具）时显示；agent 干活期间隐藏、活动全部结束即撤；**主动判断**——send 类委派的消息里写明「无需回复」即视为 fire-and-forget、不点亮提醒（见下条写法），另有 **send 窗口 15 分钟上限**兜底（超时自动撤销；`PI_WAIT_BANNER_TTL_MS` 可调）——2026-10-12 用户定调「没有真实待办，提醒就不应该存在，要主动判断出来、主动撤销」。**没有该自动机制的场景**：仍由 agent 在等待期间的阶段性汇报消息首行手写上述横幅（用 ANSI 红色加粗包裹 `\x1b[1;31m…\x1b[0m`），确认为「全部回复都已到齐、任务真正收尾」的汇报才不带——拿不准就带。
-  - **发出 send 类委派时的写法**：需要对方回信的正常发（提醒自动点亮、收到回信即撤）；**不需要回信的（fire-and-forget，如「处理后无需汇报」）在消息里写明「无需回复」**——扩展据此主动判定「没有要等的东西」、不点亮提醒。
-  - **为什么要这一条**：阶段性汇报（已委派 / 已清尾 N 个 / 还剩几个）写得太像「总结报告」，用户不细看会以为任务全部完成——2026-10-09 实测：用户在等 Atlas / Hermes 回执期间差点关掉会话。红色提醒让「还有事在跑、别关窗口」一眼可见。
-  - **工具强制**：pi 端扩展 `agent-wait-banner.ts`——活动窗口判定（send 类委派未收到回信 / ask 阻塞中 / 其它扩展经 `agent-wait-banner:activity` 事件上报的后台任务活动）→ footer 状态行显示；用户输入、intercom 回信到达、活动结束即清除。（2026-10-09 立；2026-10-11 重做：位置从「消息首行横幅 + 编辑器 widget」改为 footer 状态行、文案更新、修掉旧版「回信到达后 send 窗口永不关闭」与「输出完提醒残留」的缺陷；2026-10-12：① 「无需回复」标记的 send 不点亮提醒（主动判断没有要等的）；② send 窗口加 15 分钟超时上限——修掉「无人回信时提醒一直挂着、误导用户等后台进程」的形态。）
+- **等待回复 / 后台任务运行期间由 `~/.pi/agent/extensions/agent-wait-banner.ts` 在 footer 用红色字体显示 `background tasks still running, please wait`**：还有未完活动（send 待回信 / ask 阻塞中 / 后台任务运行中）且会话静止时显示，活动结束即撤。send 类委派在消息里写明「无需回复」即不点亮，另有 **15 分钟上限**兜底（`PI_WAIT_BANNER_TTL_MS` 可调）。**没有该机制的场景**（如扩展被关）由 agent 在阶段性汇报首行手写同一句、用 `\x1b[1;31m…\x1b[0m` 包裹；确认全部回复到齐的汇报才不带，拿不准就带。
+  - **为什么**：阶段性汇报写得太像总结报告，用户不细看会以为任务全部完成（曾因此在等回执期间差点关掉会话）。
 
 ### 跨机协作：macmini 按需会话（2026-11-12 用户改写：不再保留常驻会话）
 
@@ -554,11 +531,10 @@ KeePass 数据库（`*.kdbx`）与密钥文件（`~/Key/` 下）是**丢了就�
 - **清单怎么维护**：直接编辑 `allowlist.json` 的两个数组（`defaultModels` / `authorizedModels`），`model` 写 pi 能直接用的完整名（provider/model，与 `--model` 后面的值一字不差）；授权名单条目可写 `thinking` 字段（写了就要求放行时带该思考等级）。改完跑 `python3 ~/.pi/agent/patch/macmini-models/check.py`（加 `--ping` 会在 macmini 上逐个实测）。守卫每次调用实时读清单，改完不用重启会话。
 - **授权名单怎么用**：授权模型不会被自动选中，`pick.py` 只从默认名单挑；要用它必须用户当轮明确同意，且命令末尾加 `# AI_AUTHORIZED_MODEL`、带 `--thinking max`（或写成 `--model …:max`）。两档之外的模型即使带标记也拦。
 - **macmini 模型可用性怎么查**：`python3 ~/.pi/agent/patch/macmini-models/check.py --ping` 在 macmini 上逐个实测名单里的模型；选模型用 `python3 ~/.pi/agent/patch/macmini-models/pick.py`（它只从默认名单挑）。模型请求由 macmini 直接发往 provider（默认名单是 TokenPlus），没有常驻隧道 / 本机代理。
-- **立规起因**：2026-11-11 Atlas 为了让 cmux 的 Worker 在 macmini 上跑起来，自行测了一圈 provider（coding-plan 订阅无效 / dashscope 欠费 / zai 套餐到期），最后给 7 个 Worker 指定 `deepseek/deepseek-flash` / `deepseek-v4-pro`，走了用户登录在 `~/.pi/agent/auth.json` 里的 **DeepSeek 官方付费 Key**（约 1,284 次请求、输入约 137 万 + 缓存读约 2.7 亿 token），并把「带 `--model deepseek/...` 起会话」写进了 `macmini-use` skill——等于把擅自花额度固化成默认做法。两档名单 + 守卫就是为从根上消除「macmini 上没有统一可用模型」这个借口。
 - **工具强制**：`extensions/macmini-model-guard.ts`——**两档名单驱动**：① 默认名单模型放行；② 授权名单模型只在命令带 `# AI_AUTHORIZED_MODEL` 时放行，条目写了 `thinking` 就要求命令带该等级；③ 两档之外的模型一律拦（带标记也不放）；④ 不带 `--model` 时校验 `settings.json` 的默认模型是否在默认名单里（当前 `tokenplus/deepseek/deepseek-v4.1-flash-1017`），防止「默认模型」绕过名单；⑤ 清单缺失 / 格式错误时保守拦截（`authorizedModels` 允许为空，只要求 `defaultModels` 非空）。拦截三类入口：本机 `ssh mac-mini '… pi …'`、macmini 本机上的同类启动（扩展随 `~/.pi/agent` 同步过去）、`macmini_run` 工具命令。标记 `# AI_AUTHORIZED_MODEL` 仅限用户当轮明确同意使用授权名单里的模型，AI 不得自行添加。
 - **删除红线（2026-11-05 架构改造后）**：macmini 上的项目目录只是普通 clone（可从 GitHub 重建），删它无害；真正要护住的是两个共享目录 `~/.pi/agent` 与 `~/.dev/private`——它们**允许改删里面的内容**（2026-11-05 用户明示）：`~/.pi/agent` 改完发布 agents-infra 镜像同步 GitHub 即可、不再要求飞书快照（2026-12-04 改规）；`~/.dev/private` 改前仍需新鲜飞书快照（`~/.pi/agent/patch/dev-snapshots/dev-snapshots.py`，由 `extensions/snapshot-guard.ts` 强制）；**两个目录根本身永远不许删**（删同步根会让对端状态难以收拾）；其它路径的远端递归删除仍默认拒绝（`macmini_run` 需带 `# AI_REMOTE_RM_OK`）。
 
-**2026-11-12 用户决定：macmini 上不再保留常驻会话。** 需要借 macmini 的资源/环境时，**直接用 tmux 临时开一个新会话、用完即清**（不常驻、不守护、不自动重拉）。原「值班会话 + duty 守护 + session-link 链式重启」已停用：`com.xhq.pi-duty` 已卸载、plist 改名 `.disabled`、`duty.conf` 已清空（备份 `duty.conf.bak-20261112`）、`extensions/session-link.ts` 改名 `.disabled`；原有 5 个常驻会话（macmini / Mark / Mark-Intraday / Mark-Swing / Mark-gridtrader）已全部停止。
+**macmini 上不留常驻会话。** 需要借它的资源 / 环境时**用 tmux 临时开会话、用完即清**（不常驻、不守护、不自动重拉）；原 duty 守护与 `session-link` 链路已停用。
 
 标准做法（**本机 → macmini**）：模型从默认名单里选。
 
@@ -578,12 +554,11 @@ ssh mac-mini 'tmux kill-session -t pi-<名字>'
 - **超时**：`pi-intercom ask` 默认 120 秒；长任务加 `--timeout-ms <毫秒>`，或先 send 派活、稍后再 ask 问进度。
 - **产物**：在 macmini 上产出的文件留在 macmini（本机如需取回需显式回传，如 `scp mac-mini:<路径> <本机路径>`）。
 - **同步范围（2026-11-05 架构改造：代码走 GitHub，只有两个目录用 Syncthing）**：`~/Developer` **不再同步**——每台机器各自 `clone`、各自开 worktree，靠 GitHub（push → PR → CI → merge → 本地 main 快进）交换代码；Syncthing 只同步两个目录：`~/.dev/private`（各项目私有内容**本体**，项目里放同名软链接，见「私有内容目录」节）与 `~/.pi/agent`（全局能力层）。macmini 为此恢复 GitHub 访问（用**独立凭证**，不与本机共用）。开工前先让 local main 与 `origin/main` 对齐、任务结束走完整提交 / PR / 合并链路，细节见 `docs/macmini-mirror.md` 与 commit / bump / release skill。
-- **macmini 的 git 权限（2026-11-05 起：从「严格只读」改为「正常读写」）**：旧的「严格 git 只读」（`extensions/git-readonly-guard.ts` + macmini 的 `core.hooksPath` 只读钩子）**前提已消失**——它当初是为了防「`.git` 被双向同步、两台机器同时写而互相损坏」；项目目录不再同步后，每台机器的 `.git` 各自独立。**已撤除（2026-11-05）**：`~/Developer` 共享关闭、macmini 的 38 个仓库已原地转正（`fetch` + `reset --hard origin/main`，不改目录、不重下依赖）之后，删掉了 `extensions/git-readonly-guard.ts` 并清掉 macmini 的 `core.hooksPath` 只读 hook。macmini 现在可以正常 `fetch` / 提交 / 推送，但**同样受 remote main 锁定约束**（改动走分支 + PR + CI）。**仍然生效**：remote main 锁定（`git-main-guard.ts`，两机一致）、一个分支只做一件事、改动走 PR + CI。
-- **已迁回的 Agent（2026-10-26 用户决定：Mark 全体系拷回本机，本机为权威源）**：**Mark**（quant-agent 及子项目 Intraday / Swing / gridtrader）原于 2026-10-17 整体迁至 macmini；**2026-10-26 已由用户拷回本机**——`~/Developer/` 下的目录即权威源。macmini 上的同名目录只是普通 clone（可从 GitHub 重建）；**原先的 4 个 Mark 常驻会话已于 2026-11-12 随「不再保留常驻会话」一并停止**（见上节），需要 macmini 环境时临时开 tmux 会话。Mark 系的日常任务一律在本机会话做。
+- **macmini 的 git 权限**：可以正常 `fetch` / 提交 / 推送，但**同样受 remote main 锁定约束**（改动走分支 + PR + CI）；旧的「严格 git 只读」守卫已撤除。
+- **Mark 系（quant-agent 及子项目 Intraday / Swing / gridtrader）在本机**：`~/Developer/` 下的目录即权威源，日常任务在本机会话做；macmini 上的同名目录只是普通 clone。
 
 ⚠️ **`~/.pi/agent` 仍是双向同步**：本机与 macmini 共用同一份全局能力层（规则 / 技能 / 扩展 / 脚本），改动会同步到对端；项目代码各自 clone、走 GitHub（push → PR → CI → merge）。同一仓库同一时间只在一台机器上做 git 写操作；提交 / 发版统一在本机做，非本机时同样走分支 + PR + CI。
 
-- **会话生命周期联动（session-link 机制，2026-10-17 立，2026-11-12 停用）**：原机制把 macmini 后台会话的清零绑在「本机派活会话的关闭」上（本机一关 → ssh 通知 macmini kill + 重拉，保持常驻）。**2026-11-12 用户决定不再保留常驻会话后，「重拉」与「用完即清」直接冲突，扩展已停用**——`extensions/session-link.ts` 改名为 `session-link.ts.disabled`；`patch/session-link/` 下的脚本 / 配置 / 注册表保留作历史，不再被调用；`pi-chain` 消息注释保留但不再触发任何联动。临时会话由使用者自己 `tmux kill-session` 清理。
 
 ### 会话收尾检查：负责的子项目仓库必须干净（2026-10-09 用户立）
 
@@ -593,7 +568,7 @@ ssh mac-mini 'tmux kill-session -t pi-<名字>'
 - **检查范围**：该 Agent 负责的子项目清单——各 Agent 项目 `AGENTS.md` 的「子项目清单」节与全局 `~/.pi/agent/docs/agents-registry.md` 的「子项目映射」表（两者须一致）；**以及本次会话在项目里创建的 worktree**（`git -C <主工作区> worktree list` 查，用 `git -C <worktree 绝对路径> status --porcelain` 逐个核验——worktree 的工作区与暂存区跟主工作区完全独立，只看主工作区的 status 会漏掉未提交内容）。
 - **worktree 怎么提交（2026-11-04 用户立）**：任务在 worktree 里做的，按仓库流程走 `/add` → `/commit`，**全部 git 命令带 `git -C <worktree 绝对路径>`**（不能 `cd`，也不看主工作区的 status / 暂存区）；本地 main 的对齐与发版在主工作区执行（详见 add / commit skill 的「worktree 场景」节）。worktree 分支属「非 main 分支」，自动触发照常生效。
 - **处理方式**：按该仓库自己的流程处理——`/add` 预检 → `/commit`（该链条该 bump / 发版就照常走）；多仓库逐个处理；查不到、拿不准是不是在途 WIP 的，向用户说明后再动。**被 add-mode 或 commit-mode 暂停的仓库不适用本条**（任一暂停即跳过）：用户特意暂停了自动提交（多半在看 diff），保持原样、不催不提交，收尾时如实说明「这几个仓库被 add-mode / commit-mode 暂停，改动保留未提交」即可。
-- **为什么**：子项目随附版同步、文档补记这类零散改动会长期烂在各个工作区里（2026-10-09 实测：全队 22 个子项目仓库有 16 个不干净，其中 Atlas 名下 8 个只挂着上一轮同步改动未提交）。收尾自检让每个 Agent 交付时，名下所有仓库都处于「干净 + 与远端同步」的终态。
+- **为什么**：零散改动会长期烂在各个工作区里（一次实测：22 个子项目仓库有 16 个不干净）。
 - **顺带跑一次私有内容巡检**：`python3 ~/.pi/agent/patch/private-links/private-links.py check`（0 问题才算收尾干净；软链接断了 / 被替换成实体 / 新增了没登记的忽略文件都会报）。
 - **工具强制**：pi 端扩展 `~/.pi/agent/extensions/settle-repo-check.ts`（`agent_settled` 钩子自动巡检本会话所在 Agent 项目的子项目仓库：发现不干净时通知用户，并就同一批不干净仓库向会话注入一次提醒促其处理；底层调用 `~/.pi/agent/patch/settle-repo-check/settle-repo-check.py`）。
 - **巡检提醒必须发给「相关会话」，不能无差别发给当前会话（2026-11-12 用户立，工具强制）**：残留 worktree、漏发版这类「不属于本轮任务」的提醒，发给恰好收尾的会话只会打断无关工作（实测：Gatsby 会话被报了两条 Kit 移交前建的 blog worktree）。**路由规则**：① worktree 的所有权由 `state/worktrees.jsonl`（append-only）记录——`worktree-name-guard.ts` 在放行 `git worktree add` / `move` 时写一条 `{ts, sessionId, cwd, repo, path, branch, source}`，`worktree-adopt.py` 建完 worktree 也写一条；② 巡检按路径反查最后一条记录，记录里的会话还**在线就经 pi-intercom 直接发给它**（记录里是本会话才 notify 本会话）；③ 记录不可用时找 cwd 恰好是该 worktree 目录的活跃会话；④ 都找不到 → **只写 `state/settle-repo-check.log`，不发 notify、不 triggerTurn、不写进会话消息**（agent_settled 每轮都跑，这条路再发消息等于换个方式继续打扰）；⑤ `session_start` 拍一份 worktree 路径基线，无所有权记录且会话开始前就存在的一律归入④的静默，不把历史包袱压给新会话。**不跟着收窄的两类**：dirty / unpublished 按本会话角色的管辖范围全量报——agentLeader 报自身项目 + 名下全部子项目，subLeader 报自身项目，Worker 不报（2026-11-25 随角色重定义收窄：项目级收尾不是 Worker 的职责）。
