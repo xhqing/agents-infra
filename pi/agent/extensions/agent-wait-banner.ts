@@ -1,5 +1,5 @@
 /**
- * 会话「还有后台活动」期间的大红提醒（pi 端扩展）。
+ * 会话「还有后台活动」期间的红色提醒（pi 端扩展）。
  *
  * 背景（2026-10-09 用户立规，全局 ~/.pi/agent/AGENTS.md「会话间协作」节）：等待其它
  * 智能体回复时，会话容易被误认为「任务已全部完成」——用户实测差点关掉会话。规则：
@@ -40,6 +40,11 @@
  *       - 委派工具本身失败（tool_result isError：目标不存在等）→ 撤销对应窗口；
  *       - ask 结束（tool_execution_end）→ 清对应 ask。
  *
+ * ## 2026-12-04 修订（提醒样式：红方块 → 红色字体）
+ *
+ * 用户反馈：footer 状态行左右各三个红方块 emoji 太占空间，要求改成红色字体即可。
+ * 本版把 `BANNER_TEXT` 收敛为纯文案（不带 emoji），渲染时用主题的 error 色套红字体。
+ *
  * 注意：pi 扩展在会话启动时加载——已在运行的会话仍持旧版，本次修正在下一个新会话生效。
  *
  * ## 2026-10-12 修订（主动判断 + send 窗口加超时）
@@ -60,8 +65,11 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 const STATUS_KEY = "agent-wait-banner";
 /** 其它扩展上报活动的 pi.events 事件名（载荷 { source, active }）。 */
 const ACTIVITY_EVENT = "agent-wait-banner:activity";
-/** 提醒文案（状态栏统一英文，2026-12-04 用户立）。 */
-const BANNER_TEXT = "🟥🟥🟥 background tasks still running, please wait 🟥🟥🟥";
+/**
+ * 提醒文案（状态栏统一英文，2026-12-04 用户立）。
+ * 2026-12-04 用户再立：不再用红方块 emoji 填充（太占半行空间），改为红色字体。
+ */
+const BANNER_TEXT = "background tasks still running, please wait";
 /**
  * send 类委派窗口的最长保留时间：超过仍未收到回信就自动撤销。
  * 目的（2026-10-12 用户定调）：没有真实待办时提醒不应存在——fire-and-forget 委派
@@ -111,11 +119,23 @@ export default function agentWaitBanner(pi: ExtensionAPI) {
 	const hasActivity = (): boolean =>
 		pendingSends.size > 0 || pendingAsks.size > 0 || activeSources.size > 0;
 
-	// 渲染 footer 状态：还有活动且会话静止 → 显示；否则清除（防御性：失败不抛）。
+	// 渲染 footer 状态：还有活动且会话静止 → 显示（主题红色字体）；否则清除（防御性：失败不抛）。
 	const render = (): void => {
 		if (!latestCtx) return;
 		try {
-			latestCtx.ui.setStatus(STATUS_KEY, hasActivity() && !busy ? BANNER_TEXT : undefined);
+			if (!hasActivity() || busy) {
+				latestCtx.ui.setStatus(STATUS_KEY, undefined);
+				return;
+			}
+			// 2026-12-04 用户立：用红色字体替代红方块 emoji（方块太占空间）。
+			// 优先取主题的 error 色（各主题下均为警示红）；主题不可用时退回纯文本。
+			let text: string = BANNER_TEXT;
+			try {
+				text = latestCtx.ui.theme.fg("error", BANNER_TEXT);
+			} catch {
+				// 主题不可用（非交互模式等）→ 纯文本
+			}
+			latestCtx.ui.setStatus(STATUS_KEY, text);
 		} catch {
 			// 防御性放行
 		}
