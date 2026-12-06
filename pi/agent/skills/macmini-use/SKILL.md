@@ -63,10 +63,10 @@ macmini_status()          # 看两机实时负载，判断该不该分流时用
 只有「需要在远端多轮交互、反复看日志改代码」时才开一个**临时 tmux 会话**（2026-11-12 起不再有常驻会话）：
 
 ```bash
-# 先选模型：从默认名单里按当前额度给出本次该用哪个（授权名单不会被自动选中）
+# 先选模型：从默认名单里给出本次该用哪个（授权名单不会被自动选中）
 python3 ~/.pi/agent/patch/macmini-models/pick.py
-# 开（模型用 pick.py 的结论；要用授权名单的模型须用户当轮明确同意，命令末尾加 # AI_AUTHORIZED_MODEL 并带 --thinking max）
-ssh mac-mini 'tmux new-session -d -s pi-<名字> -c <cwd> "pi -n <名字> --model magpie/auto/hy4flash-free"'
+# 开（模型用 pick.py 的结论；要用授权名单的模型须用户当轮明确同意，命令末尾加 # AI_AUTHORIZED_MODEL 并带条目要求的 --thinking）
+ssh mac-mini 'tmux new-session -d -s pi-<名字> -c <cwd> "pi -n <名字> --model tokenplus/deepseek/deepseek-v4.1-flash-1017 --thinking max"'
 # 派活
 ssh mac-mini '~/.pi/agent/npm/node_modules/.bin/pi-intercom ask --to <名字> --text "任务与背景"'
 # 干完立即清掉
@@ -104,7 +104,7 @@ ssh mac-mini 'tmux kill-session -t pi-<名字>'
 | 编译 | clang 14、cmake 3.24、Swift 5.7.2（只有 CLT、**没有完整 Xcode → `xcodebuild` 不可用**） |
 | 其他 | git 2.37.1、pandoc 2.19、tmux、xxd、rsync 2.6.9、zip、Chrome（headless 打印 PDF 可用）、brew 3.5.9（x64，装到 /usr/local） |
 | 缺 | ffmpeg / ffprobe / ImageMagick / ghostscript / yt-dlp / jq / rg / fd / rustc / cargo / go / uv |
-| pi 会话的模型 | macmini 上**只能用两档名单里的模型**（2026-12-01 用户立）：清单 = `~/.pi/agent/patch/macmini-models/allowlist.json`。**默认名单（无需授权）五项**：`magpie/auto/hy4flash`、`magpie/auto/hy4flash-free`、`magpie/auto/hy4std`、`magpie/auto/glm-5.4`、`magpie/auto/glm-5.3`（auto 路由组；pi 默认模型是 `auto/hy4flash-free`）。**授权名单（需用户当轮明确同意）一项**：`tokenplus/deepseek/deepseek-v4.1-flash-1017`，思考等级固定 `max`（命令末尾加 `# AI_AUTHORIZED_MODEL`，并带 `--thinking max` 或 `--model …:max`）。两档之外的模型一律不准用；**不再有「默认名单全没额度就自动切兜底」**，集体没额度 / magpie 连不上时停下来向用户汇报，不自行换模型。起会话前先跑 `python3 ~/.pi/agent/patch/macmini-models/pick.py`（它只从默认名单挑）；本机 launchd 常驻 SSH 反向隧道（`patch/magpie-tunnel/`）把 macmini 的 `127.0.0.1:3425` 映射回本机 magpie。校验：`python3 ~/.pi/agent/patch/macmini-models/check.py --ping` |
+| pi 会话的模型 | macmini 上**只能用两档名单里的模型**（2026-12-01 用户立）：清单 = `~/.pi/agent/patch/macmini-models/allowlist.json`。**默认名单（无需授权）一项**：`tokenplus/deepseek/deepseek-v4.1-flash-1017`（TokenPlus 固定快照，思考等级 `max`，与本机默认一致）。**授权名单（需用户当轮明确同意）当前为空**，用户按需添加（命令末尾加 `# AI_AUTHORIZED_MODEL` 并带条目要求的 `--thinking`）。两档之外的模型一律不准用；**默认名单跑不通时停下来向用户汇报原因**，不自行换模型。起会话前先跑 `python3 ~/.pi/agent/patch/macmini-models/pick.py`（它只从默认名单挑）；校验：`python3 ~/.pi/agent/patch/macmini-models/check.py --ping` |
 
 **Docker 不可用**：CLI 在，但 daemon 启动即 panic（2026-11-03 实测）。要跑容器就回本机或换别的方案。
 
@@ -207,7 +207,7 @@ macmini_run: rm -rf /tmp/macmini-jobs/<job>.sh /tmp/macmini-jobs/<job>.log
 | 同一个命令远端 Node 版本不对 | 手写 ssh 用了 `bash -lc`（拿到 Node 16）；改用 `macmini_run` 或 `ssh mac-mini '命令'` |
 | `xcrun: error ... requires Xcode` | macmini 只有 Command Line Tools；`xcodebuild` 类任务回本机 / 走 CI |
 | 编译通过但本机跑不起来 | 产物是 x64；本机 arm64 需要重新编，或改用 CI 出 arm64 产物 |
-| pi 会话反复报 `Connection error.` 不动 | macmini 上的 magpie 是经本机反向隧道过去的（`patch/magpie-tunnel/`）。按顺序查：① 本机 magpie 是否在跑（`lsof -nP -iTCP:3425 -sTCP:LISTEN`）；② launchd 是否活着（`launchctl print gui/$(id -u)/com.xhq.magpie-tunnel`、日志 `~/Library/Logs/magpie-tunnel.err.log`）；③ macmini 侧 `lsof -nP -iTCP:3425` 与 `curl` 错误原文。**仍不通就向用户汇报原因，不得自行改用名单外模型顶替。** 连通可以用 `python3 ~/.pi/agent/patch/macmini-models/check.py --ping` 验证 |
+| pi 会话反复报 `Connection error.` 不动 | macmini 上没有常驻模型代理，模型请求直接打到 provider（默认名单是 tokenplus）。按顺序查：① 网络是否正常（`ssh mac-mini 'curl -sS -o /dev/null -w "%{http_code}" https://api.tokenplus.cn/v1/models'`）；② 凭证是否有效（`~/.pi/agent/auth.json` 里的 tokenplus 条目）；③ 附错误原文向用户汇报。**仍不通就向用户汇报原因，不得自行改用名单外模型顶替。** 连通可以用 `python3 ~/.pi/agent/patch/macmini-models/check.py --ping` 验证 |
 | `git ...` 在远端失败 | 已经不再是「只读」问题：多半是 github.com 被限速（已配 `http.version=HTTP/1.1` + 关低速阈值）或凭据过期（`gh auth status` 查） |
 | 删除命令被拒 | 远端递归删除会删到本机；临时文件放 /tmp，确需删除加 `AI_REMOTE_RM_OK` |
 
@@ -218,7 +218,7 @@ macmini_run: rm -rf /tmp/macmini-jobs/<job>.sh /tmp/macmini-jobs/<job>.log
 - ❌ 在 `~/.pi/agent` / `~/.dev/private` 里随手 `rm -rf`——本机同一份也消失，这两个目录没有「重建」这条路。
 - ❌ 把 `node_modules` / `.venv` / 编译缓存 rsync 回本机——架构不通用、还占盘。
 - ❌ 在 macmini 上再开一个 pi 会话只为了跑一条命令——费用翻倍，不值得。
-- ❌ 在 macmini 上起 pi 会话却不先验证模型连通——先跑 `python3 ~/.pi/agent/patch/macmini-models/check.py --ping`；不通就查隧道并向用户汇报，不要换个模型硬顶。
-- ❌ 在 macmini 上使用两档名单之外的模型（包括 magpie 的其它模型，以及 deepseek 官方 / coding-plan / dashscope / zai-coding-cn 等）——2026-12-01 用户立：只认 `allowlist.json` 的 `defaultModels` 与 `authorizedModels`；守卫 `extensions/macmini-model-guard.ts` 会拦，默认名单免授权，授权名单须用户当轮明确同意（命令末尾 `# AI_AUTHORIZED_MODEL` + `--thinking max`）。**授权名单不会被自动选中**，默认名单集体没额度时停下来汇报，不再自动走付费模型。
+- ❌ 在 macmini 上起 pi 会话却不先验证模型连通——先跑 `python3 ~/.pi/agent/patch/macmini-models/check.py --ping`；不通就查网络 / 凭证并向用户汇报，不要换个模型硬顶。
+- ❌ 在 macmini 上使用两档名单之外的模型（包括 deepseek 官方 / coding-plan / dashscope / zai-coding-cn 等）——2026-12-01 用户立：只认 `allowlist.json` 的 `defaultModels` 与 `authorizedModels`；守卫 `extensions/macmini-model-guard.ts` 会拦，默认名单免授权，授权名单须用户当轮明确同意（命令末尾 `# AI_AUTHORIZED_MODEL` + 条目要求的思考等级）。**授权名单不会被自动选中**，默认名单跑不通时停下来汇报，不自动换模型。
 - ❌ 在 macmini 上留常驻会话——2026-11-12 用户决定停用常驻（duty 守护已卸载）；临时会话用完必须 `tmux kill-session -t pi-<名字>`。
 - ❌ 分流完就忘了收尾——远端留一堆跑飞的进程和几 GB 的 /tmp 日志。

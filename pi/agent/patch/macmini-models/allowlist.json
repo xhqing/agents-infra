@@ -1,39 +1,13 @@
 {
-  "updatedAt": "2026-12-01 16:15",
-  "note": "macmini 上能用的模型分两档：defaultModels 无需用户授权即可用；authorizedModels 需用户当轮明确授权（命令末尾加 # AI_AUTHORIZED_MODEL）才可用。两档之外的模型一律不准用。用户动态维护，守卫 extensions/macmini-model-guard.ts 每次调用实时读取；选模型跑 patch/macmini-models/pick.py（它只从默认名单里挑）。",
+  "updatedAt": "2026-12-06 18:20",
+  "note": "macmini 上能用的模型分两档：defaultModels 无需用户授权即可用；authorizedModels 需用户当轮明确授权（命令末尾加 # AI_AUTHORIZED_MODEL）才可用。两档之外的模型一律不准用。用户动态维护，守卫 extensions/macmini-model-guard.ts 每次调用实时读取；选模型跑 patch/macmini-models/pick.py（它只从默认名单里挑）。2026-12-06 起默认名单按用户指定更新（变更原因见本目录 README）。",
   "defaultModels": [
-    {
-      "model": "magpie/auto/hy4flash",
-      "display": "Hy4 flash（magpie auto 路由）",
-      "note": "2026-12-01 用户指定加入默认名单"
-    },
-    {
-      "model": "magpie/auto/hy4flash-free",
-      "display": "Hy4 flash（magpie auto 路由，明确免费）",
-      "note": "2026-12-01 用户追加指定加入默认名单（magpie 0.1.5255 把原 hy4free 更名为 hy4flash-free）"
-    },
-    {
-      "model": "magpie/auto/hy4std",
-      "display": "Hy4（magpie auto 路由，标准计费通道）",
-      "note": "2026-11-13 用户授权加入；2026-12-01 用户指定放入默认名单"
-    },
-    {
-      "model": "magpie/auto/glm-5.4",
-      "display": "GLM-5.4（magpie auto 路由）",
-      "note": "2026-12-01 用户指定加入默认名单"
-    },
-    {
-      "model": "magpie/auto/glm-5.3",
-      "display": "GLM-5.3（magpie auto 路由）",
-      "note": "2026-12-01 用户指定加入默认名单"
-    }
-  ],
-  "authorizedModels": [
     {
       "model": "tokenplus/deepseek/deepseek-v4.1-flash-1017",
       "display": "DeepSeek V4.1 Flash 1017（TokenPlus 固定快照）",
       "thinking": "max",
-      "note": "2026-11-14 起是自动兜底模型；2026-12-01 用户改为需授权名单——不再自动切换，必须用户当轮明确同意（命令末尾 # AI_AUTHORIZED_MODEL）才可用，思考等级固定 max"
+      "note": "2026-12-06 移入默认名单（macmini 的通用模型，与本机 settings.json 默认模型一致）"
     }
-  ]
+  ],
+  "authorizedModels": []
 }

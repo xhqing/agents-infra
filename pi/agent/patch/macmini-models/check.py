@@ -4,7 +4,7 @@
 2026-12-01 用户立：macmini 上能用的模型分两档——
   - defaultModels（默认名单）：无需用户授权即可用；
   - authorizedModels（授权名单）：需用户当轮明确授权才可用（命令末尾 # AI_AUTHORIZED_MODEL）。
-原来的「自动兜底」取消，不再有其他可用模型。
+2026-12-06 起移除额度查询与隧道检查：清单里的模型不做自动额度探测，check.py 只校验清单格式与实测连通。
 
 用法：
   python3 check.py           # 校验两档清单格式并打印
@@ -35,8 +35,11 @@ def load() -> dict:
     result = {}
     for key in ("defaultModels", "authorizedModels"):
         items = data.get(key)
-        if not isinstance(items, list) or not items:
-            print(f"❌ 清单缺少非空的 {key} 数组")
+        if not isinstance(items, list):
+            print(f"❌ 清单缺少 {key} 数组")
+            sys.exit(1)
+        if key == "defaultModels" and not items:
+            print("❌ defaultModels 不能为空（macmini 至少要有可用模型）")
             sys.exit(1)
         bad = [m for m in items if not isinstance(m, dict) or not str(m.get("model", "")).strip()]
         if bad:
@@ -78,13 +81,13 @@ def main() -> None:
             extra = f"  思考等级 {m['thinking']}" if m.get("thinking") else ""
             print(f"  - {m['model']}  ({m.get('display', '')}){extra}")
     if "--ping" in sys.argv:
-        print("\nmacmini 实测（经 magpie 隧道）：")
+        print("\nmacmini 实测：")
         results = []
         for key in ("defaultModels", "authorizedModels"):
             for m in spec[key]:
                 results.append(ping(m["model"]))
-        if not all(results):
-            print("\n❌ 有模型不可用：先跑 `bash ~/.pi/agent/patch/magpie-tunnel/install.sh --status` 查隧道 / magpie，再向用户汇报原因。")
+        if not results or not all(results):
+            print("\n❌ 有模型跑不通：附上错误原文向用户汇报，不要自行改用名单外的模型顶替。")
             sys.exit(1)
         print("\n✅ 两档清单内模型全部可用")
     else:
