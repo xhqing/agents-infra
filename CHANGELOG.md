@@ -13,6 +13,23 @@
 
 - **镜像同步（2026-12-06）**：从全局 `~/.pi/agent` 单向发布。
   **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
+  **改了什么**：12 个文件——
+  - `pi/agent/AGENTS.md`
+  - `pi/agent/docs/magpie-quota.md`
+  - `pi/agent/extensions/macmini-model-guard.ts`
+  - `pi/agent/extensions/magpie-quota.ts`
+  - `pi/agent/patch/macmini-models/README.md`
+  - `pi/agent/patch/macmini-models/allowlist.json`
+  - `pi/agent/patch/macmini-models/check.py`
+  - `pi/agent/patch/macmini-models/pick.py`
+  - `pi/agent/patch/magpie-tunnel/README.md`
+  - `pi/agent/patch/magpie-tunnel/com.xhq.magpie-tunnel.plist`
+  - `pi/agent/patch/magpie-tunnel/install.sh`
+  - `pi/agent/skills/macmini-use/SKILL.md`
+  **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
+
+- **镜像同步（2026-12-06）**：从全局 `~/.pi/agent` 单向发布。
+  **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
   **改了什么**：3 个文件——
   - `pi/agent/AGENTS.md`
   - `pi/agent/extensions/agent-wait-banner.ts`

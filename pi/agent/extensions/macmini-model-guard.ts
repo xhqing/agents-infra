@@ -4,9 +4,9 @@
  * 用户规则（2026-12-01 最新）：
  *   「macmini 上面能够使用的模型设置两个名单：一个是无需用户授权即可使用的默认模型名单，
  *     另一个是需要用户授权才可以使用的模型名单。」
- *   默认名单当前：magpie/auto/{hy4flash,hy4std,glm-5.4,glm-5.3}；
- *   授权名单当前：tokenplus/deepseek/deepseek-v4.1-flash-1017。
- *   原来的「默认名单全没额度就自动走 tokenplus 兜底」同时取消——不再自动切到付费模型。
+ *   默认名单当前：tokenplus/deepseek/deepseek-v4.1-flash-1017（思考等级 max）；
+ *   授权名单当前：空（用户按需添加）。
+ *   授权名单允许为空：只要求 defaultModels 非空，空授权名单不算格式错误。
  *
  * 判定（只认 ~/.pi/agent/patch/macmini-models/allowlist.json 的两个数组，不硬编码模型名）：
  *   - 命令带 `# AI_AUTHORIZED_MODEL`（用户当轮明确同意）：默认名单 + 授权名单里的模型都放行；
@@ -61,7 +61,7 @@ function loadAllowlist(): Allowlist | null {
         .filter((e) => e.model);
     const defaults = parse(data.defaultModels);
     const authorized = parse(data.authorizedModels);
-    if (!defaults.length || !authorized.length) return null;
+    if (!defaults.length) return null;
     return { defaults, authorized };
   } catch {
     return null;
@@ -124,7 +124,11 @@ function deny(reason: string, allow: Allowlist | null): string {
   ];
   if (allow) {
     lines.push("", "默认名单：", ...allow.defaults.map((e) => `- ${e.model}`));
-    lines.push("", "授权名单（需授权）：", ...allow.authorized.map((e) => `- ${e.model}`));
+    lines.push(
+      "",
+      "授权名单（需授权）：",
+      ...(allow.authorized.length ? allow.authorized.map((e) => `- ${e.model}`) : ["- （空）"]),
+    );
   } else {
     lines.push(
       "",
@@ -137,10 +141,9 @@ function deny(reason: string, allow: Allowlist | null): string {
     "",
     `本次问题：${reason}`,
     "",
-    "先跑一次选择器，它会按当前额度给出默认名单里该用哪个：",
+    "先跑一次选择器，它会给出默认名单里该用哪个：",
     "  `python3 ~/.pi/agent/patch/macmini-models/pick.py`",
-    "magpie 连不上（隧道断 / 本机 magpie 未运行 / 模型报错）时，**停下来向用户汇报原因**：",
-    "  `bash ~/.pi/agent/patch/magpie-tunnel/install.sh --status`",
+    "默认名单里的模型跑不通（隧道 / 网络 / 模型报错）时，**停下来向用户汇报原因**，",
     "不得自行改用名单外的模型顶替。",
     "",
     "若用户当轮明确同意用授权名单里的模型，命令末尾加 `# AI_AUTHORIZED_MODEL` 再执行。",
