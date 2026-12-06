@@ -14,6 +14,11 @@
  *   ③ **工具强制**：`tool_call` 拦下明显的重型本机命令（swift / cargo / go / cmake /
  *      make -j / ffmpeg / tesseract / whisper …，只收 macmini 接得住的类型），要求改用
  *      macmini_run；确需本机执行时命令末尾加 `# AI_LOCAL_OK: <理由>` 重发（逃生门，不是禁用）。
+ *      **内存压力维度（2026-12-06 用户立）**：macOS 的 Jetsam 会因内存压力杀掉终端进程
+ *      （cmux / Ghostty），所以每轮注入与本机命令闸门都同时看 `memory_pressure` 可用百分比
+ *      与 swap 使用率；压力「重」时把中等内存命令（npm/pnpm 脚本、vite/tsc、node、xcodebuild、
+ *      docker、Chrome headless …）也纳入拦截，并在任务进行中每 45 秒采样一次——压力升到「重」
+ *      就发一条 steer 消息，要求立刻停掉本机重活、改用 macmini_run 重跑（中途迁移）。
  *   ④ **镜像安全**：远端 `rm -rf` 会经 Syncthing 删到本机，所以 `macmini_run` 里递归
  *      删除镜像目录默认拒绝（/tmp 除外），要删须带 `AI_REMOTE_RM_OK` 并说清理由。
  *      **git 不再限制（2026-11-05 用户立）**：`~/Developer` 不再同步、每台机器各自 clone，
@@ -29,7 +34,8 @@ import { cpus, loadavg } from "node:os";
 import { resolve } from "node:path";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { LOCAL_MARK, REMOTE_RM_MARK, detectHeavy, detectMirrorDelete, detectTaskSignals, isMacminiHost } from "./classify.ts";
+import { LOCAL_MARK, REMOTE_RM_MARK, detectHeavy, detectMemoryHeavy, detectMirrorDelete, detectTaskSignals, isMacminiHost, pressureLevel } from "./classify.ts";
+import { describePressure, readPressure } from "./pressure.ts";
 import { STATUS_SCRIPT, buildScript, execRemote, launchRemote, mapPath } from "./remote.ts";
 import { createIndicator } from "./status.ts";
 
@@ -48,9 +54,12 @@ function localLoad(): { cores: number; level: "轻" | "中" | "重" } {
 /** 每轮追加进系统提示的分流判断（内容基本固定，避免破坏 prompt 缓存）。 */
 function buildBrief(): string {
 	const { cores, level } = localLoad();
+	const sample = readPressure();
+	const mem = pressureLevel(sample);
 	return `【macmini-use 分流判断（2026-11-03 用户立）】
-用户正在用这台 ${cores} 核 / 8GB 的 MacBook（此刻负载「${level}」）；macmini 是 12 核 x64 / 32GB 的常驻算力机，与本机共享 \`~/.pi/agent\` 与 \`~/.dev/private\`（项目代码走 GitHub、各自 clone）。**每条用户指令先花一秒判断「里面的重活要不要放 macmini」**，判断完直接执行、不要问用户——目的是保住用户本机的流畅度。
+用户正在用这台 ${cores} 核 / 8GB 的 MacBook（此刻负载「${level}」，${describePressure(sample)} → 内存压力「${mem}」）；macmini 是 12 核 x64 / 32GB 的常驻算力机，与本机共享 \`~/.pi/agent\` 与 \`~/.dev/private\`（项目代码走 GitHub、各自 clone）。**每条用户指令先花一秒判断「里面的重活要不要放 macmini」**，判断完直接执行、不要问用户——目的是保住用户本机的流畅度。
 - 分流（用 \`macmini_run\` 工具，别手写 ssh）：预计会占本机 CPU / 内存十几秒以上的编译 / 构建 / 测试套件 / 媒体转码 / 批量渲染 / 数据回测 / 大文件扫描 / 大下载；上面负载是「中 / 重」时把门槛再降，看着会跑一阵就分流。
+- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：内存压力「中」→ 中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）也往外推；「重」→ 除几秒级命令与必须本机的操作外一律走 macmini。**任务跑到一半也要随时看压力**：发现升到「重」就立刻停掉本机重活、用 macmini_run 重跑（能断点续跑就续，不能就整段搬），不要等它跑完。
 - 留本机：几秒内结束的短命令；需要 GUI / VSCode / osascript / 焦点 / 剪贴板 / Keychain；需要 arm64 产物或本机 node_modules；git 写 / gh / 发版 / CI；操作未镜像路径（~/Downloads、/Volumes、~/Library、~/Key、~/.ssh）。
 - 硬约束：只有 \`~/.pi/agent\` 与 \`~/.dev/private\` 在同步（改前需飞书快照、删根禁止）；项目代码走 GitHub，macmini 上是独立 clone；构建缓存导到 /tmp。
 - 结论落到行动：分流时说一句「这个放 macmini 跑」；长任务用 \`macmini_run\` 的 background，稍后读日志把结果带回来。`;
@@ -59,8 +68,10 @@ function buildBrief(): string {
 /** 本机与 macmini 的负载概览文本。 */
 async function statusText(): Promise<string> {
 	const { cores, level } = localLoad();
+	const sample = readPressure();
 	const local = [
 		`本机（MacBook）：${cores} 核 / 8GB，1 分钟负载档位「${level}」（load ${(loadavg()[0] ?? 0).toFixed(2)}）`,
+		`本机内存：${describePressure(sample)} → 压力「${pressureLevel(sample)}」`,
 	].join("\n");
 	const res = await execRemote(STATUS_SCRIPT, { timeoutMs: 20_000 });
 	if (res.code !== 0 || !res.stdout.trim()) {
@@ -110,16 +121,85 @@ const HEAVY_DENY = (label: string, segment: string) =>
 	`- 确需在本机跑（产物必须 arm64 / 要操作本机路径 / 需要 GUI），在命令末尾加 \`# ${LOCAL_MARK}: <一句话理由>\` 重发，并在回复里向用户说明为什么留本机。\n` +
 	`细则见 skill \`macmini-use\`。`;
 
+const MEMORY_DENY = (label: string, segment: string, memLine: string) =>
+	`[macmini-use] 已拦下这条本机命令：**${label}** 在内存压力「重」时不允许在本机跑（${memLine}）。\n` +
+	`命中片段：\`${segment}\`\n` +
+	`为什么拦：macOS 的 Jetsam 会因内存压力直接杀掉终端进程（cmux / Ghostty 被系统杀就是这么来的）。这类中等内存的活现在跑，等于把它们推向被杀的红线。\n` +
+	`- 首选：改用 \`macmini_run\` 工具（长任务传 background:true）。\n` +
+	`- 本机上还有没跑完的吃内存任务时，先停掉它（background_stop / kill），再把活整段搬到 macmini 重跑。\n` +
+	`- 确需在本机跑（几秒级 / 必须本机），在命令末尾加 \`# ${LOCAL_MARK}: <一句话理由>\` 重发。`;
+
 export default function (pi: ExtensionAPI) {
 	// macmini 上不启用：不能把活分流给自己
 	if (isMacminiHost()) return;
 
 	// 使用状态指示器：正在用 macmini 时，在输入框下方挂一行提示，用完即撤（见 status.ts）
 	const indicator = createIndicator();
+
+	// 中途迁移监视器（2026-12-06 用户立）：任务进行中每 45 秒采样一次内存压力，
+	// 升到「重」就发一条 steer 消息（当前工具调用轮结束后、下一次 LLM 调用前送达），
+	// 让 AI 不等任务跑完就停本机重活、搬到 macmini。
+	const MIGRATE_COOLDOWN_MS = 6 * 60_000;
+	let agentBusy = false;
+	let lastPressure: ReturnType<typeof pressureLevel> = "轻";
+	let lastWarnAt = 0;
+	let monitor: ReturnType<typeof setInterval> | undefined;
+
+	function pressureSteer(): void {
+		const sample = readPressure();
+		const level = pressureLevel(sample);
+		const now = Date.now();
+		const escalated = level === "重" && lastPressure !== "重";
+		lastPressure = level;
+		if (!agentBusy || level !== "重") return;
+		if (!escalated && now - lastWarnAt < MIGRATE_COOLDOWN_MS) return;
+		lastWarnAt = now;
+		const { level: cpuLevel } = localLoad();
+		try {
+			void pi
+				.sendMessage(
+					{
+						customType: "macmini-use",
+						display: false, // 只进 AI 上下文，不打扰用户界面
+						content:
+							`【macmini-use 中途迁移】${describePressure(sample)}、CPU 负载「${cpuLevel}」 → 本机内存压力已「重」，cmux / Ghostty 这类终端进程有被 macOS 杀掉的风险。\n` +
+							`立刻处理：① 停掉本机上还在跑的吃内存任务（后台任务用 background_stop、前台进程 kill，本轮剩余的本机命令别再继续）；② 把同一件事改用 macmini_run 重跑（长任务加 background:true，之后 tail 日志）；能断点续跑就带断点参数，不能就整段搬；③ 接下来除几秒级命令与必须本机的操作，一律走 macmini。`,
+					},
+					{ deliverAs: "steer", triggerTurn: true },
+				)
+				.catch(() => {
+					// pi 正在退出等场景：忽略
+				});
+		} catch {
+			// 同步异常：忽略
+		}
+	}
+
+	pi.on("agent_start", async () => {
+		agentBusy = true;
+		if (monitor) return;
+		monitor = setInterval(() => {
+			try {
+				pressureSteer();
+			} catch {
+				// 采样异常不影响会话
+			}
+		}, 45_000);
+		// Node 的 Timeout 有 unref；类型擦除环境下没有就跳过（不影响功能，只是进程退出前多等一拍）
+		(monitor as { unref?: () => void }).unref?.();
+	});
+	pi.on("agent_settled", async () => {
+		agentBusy = false;
+	});
+
 	pi.on("session_start", async (_event, ctx) => {
 		indicator.attach(ctx);
 	});
 	pi.on("session_shutdown", async () => {
+		if (monitor) {
+			clearInterval(monitor);
+			monitor = undefined;
+		}
 		indicator.dispose();
 	});
 	// 工具调用结束 → 销掉前台使用登记（后台任务另有 trackJob 跟踪进程存活）
@@ -139,16 +219,34 @@ export default function (pi: ExtensionAPI) {
 				(event ?? {}) as { systemPrompt?: string; prompt?: string };
 			const result: Record<string, unknown> = {};
 
+			const sample = readPressure();
+			const memLevel = pressureLevel(sample);
 			const signals = detectTaskSignals(userPrompt);
+			const lines: string[] = [];
+
+			if (memLevel !== "轻") {
+				lines.push(
+					`【macmini-use 内存压力「${memLevel}」】${describePressure(sample)}。macOS 的 Jetsam 会因内存压力直接杀掉终端进程（cmux / Ghostty 被系统杀就是这么来的）。` +
+						(memLevel === "重"
+							? `本轮的活除几秒级命令与必须本机的操作外一律走 macmini_run；本机还有没跑完的吃内存任务就先停掉再搬。`
+							: `中等内存的活（npm/pnpm 脚本、vite/tsc、jest/vitest、xcodebuild、docker、Chrome headless）优先放 macmini；几秒级短命令仍可本机。`),
+				);
+			}
+
 			if (signals.length > 0) {
 				const { level } = localLoad();
+				lines.push(
+					`【macmini-use 触发】这条指令命中重型特征「${signals.join("、")}」，本机负载「${level}」、内存压力「${memLevel}」。` +
+						`先判断一次：若预计占本机 CPU / 内存十几秒以上，直接用 macmini_run 分流（回复里说一句「这个放 macmini 跑」）；` +
+						`若其实是几秒的短命令、或必须本机（GUI / arm64 产物 / 本机依赖），就本机跑，不要为了分流而分流。`,
+				);
+			}
+
+			if (lines.length > 0) {
 				result.message = {
 					customType: "macmini-use",
 					display: false, // 只进 AI 上下文，界面上不显示
-					content:
-						`【macmini-use 触发】这条指令命中重型特征「${signals.join("、")}」，本机负载「${level}」。` +
-						`先判断一次：若预计占本机 CPU / 内存十几秒以上，直接用 macmini_run 分流（回复里说一句「这个放 macmini 跑」）；` +
-						`若其实是几秒的短命令、或必须本机（GUI / arm64 产物 / 本机依赖），就本机跑，不要为了分流而分流。`,
+					content: lines.join("\n"),
 				};
 			}
 
@@ -187,6 +285,14 @@ export default function (pi: ExtensionAPI) {
 			if (command.includes(LOCAL_MARK)) return;
 			const hit = detectHeavy(command);
 			if (hit) return { block: true, reason: HEAVY_DENY(hit.label, hit.segment) };
+			// 内存压力「重」：中等内存命令也不许在本机跑（2026-12-06 用户立）
+			const sample = readPressure();
+			if (pressureLevel(sample) === "重") {
+				const memHit = detectMemoryHeavy(command);
+				if (memHit) {
+					return { block: true, reason: MEMORY_DENY(memHit.label, memHit.segment, describePressure(sample)) };
+				}
+			}
 		} catch {
 			// 判定异常时不阻塞会话（与其它守卫一致）
 		}
@@ -205,6 +311,7 @@ export default function (pi: ExtensionAPI) {
 		promptSnippet: "在 macmini 算力机上跑重活（构建 / 转码 / 回测 / 长任务），给本机减负",
 		promptGuidelines: [
 			"Use macmini_run（而不是本机 bash）执行重型、长耗时任务：编译 / 构建 / 测试套件 / 媒体转码 / 批量渲染 / 数据回测 / 大文件扫描 / 大下载；几秒内结束的短命令仍用本机 bash。",
+			"本机内存压力「中 / 重」时（swap 高、可用内存低）也用它把中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）分流出去——保护 cmux / Ghostty 不被 macOS 杀掉；任务跑到一半压力升高时，先停掉本机重活再用本工具重跑（能断点续跑就续）。",
 		],
 		parameters: Type.Object({
 			command: Type.String({ description: "要在 macmini 上执行的 shell 命令（原样执行，不需要自己加 ssh）" }),

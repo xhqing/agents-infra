@@ -1,6 +1,6 @@
 ---
 name: macmini-use
-description: 把重活分流到 macmini 常驻算力机（12 核 x64 / 32GB，与本机共享 ~/.pi/agent 与 ~/.dev/private；项目代码走 GitHub、各自 clone），给用户正在用的 8 核 / 8GB MacBook 减负。MUST USE 当任务里包含预计占用本机 CPU / 内存十几秒以上的编译、构建、测试套件、音视频转码、批量渲染、数据回测、大文件扫描或大下载时；当用户说「放 macmini 跑」「别卡本机」「用 macmini 的资源」「本机太卡」时；当需要在 x64 / 大内存 / 长时间常驻的环境里跑东西时。当你不确定某个任务该不该分流、或需要远端工具链 / 路径映射 / 结果回传的具体跑法时，也读本 skill。NOT for：几秒内结束的短命令、需要本机 GUI / cmux / osascript / 焦点 / 剪贴板 / Keychain、需要 arm64 产物或本机 node_modules、需要操作本机专属路径（~/Downloads、~/Library、~/.ssh）。
+description: 把重活分流到 macmini 常驻算力机（12 核 x64 / 32GB，与本机共享 ~/.pi/agent 与 ~/.dev/private；项目代码走 GitHub、各自 clone），给用户正在用的 8 核 / 8GB MacBook 减负。MUST USE 当任务里包含预计占用本机 CPU / 内存十几秒以上的编译、构建、测试套件、音视频转码、批量渲染、数据回测、大文件扫描或大下载时；当用户说「放 macmini 跑」「别卡本机」「用 macmini 的资源」「本机太卡」时；当本机内存压力大 / swap 吃满 / cmux 或 Ghostty 终端被系统杀掉 / 任务跑到一半本机卡顿需要中途迁到 macmini 时（2026-12-06 用户硬要求：保护终端进程不被 Jetsam 杀，随时判断压力、随时迁移）；当需要在 x64 / 大内存 / 长时间常驻的环境里跑东西时。当你不确定某个任务该不该分流、或需要远端工具链 / 路径映射 / 结果回传的具体跑法时，也读本 skill。NOT for：几秒内结束的短命令、需要本机 GUI / cmux / osascript / 焦点 / 剪贴板 / Keychain、需要 arm64 产物或本机 node_modules、需要操作本机专属路径（~/Downloads、~/Library、~/.ssh）。
 ---
 
 # macmini-use：把重活分流到 macmini
@@ -28,9 +28,36 @@ macmini 上跑，再把结果带回来。**
 | 需要 arm64 产物、本机原生模块、本机 node_modules | **本机** | 远端是 x64，编出来在本机跑不了 |
 | 提交 / 推送 / PR / Release / CI | 两台都行 | macmini 已恢复正常 git 读写（HTTPS + gh token，remote 已改 https）；同样受 remote main 锁定，改动走分支 + PR + CI |
 | 操作 `~/Downloads`、`/Volumes`、`~/Library`、`~/Key`、`~/.ssh` 等本机专属路径 | **本机** | macmini 上没有这些数据 |
+| 本机内存压力「中 / 重」（swap 高、可用内存低）| macmini | 防 macOS 的 Jetsam 杀掉 cmux / Ghostty 等终端进程——见下面「一之二」 |
 
 **判断要落到行动**：决定分流就一句话说明（「这个放 macmini 跑」），然后直接执行，不要问用户。
 反过来，决定留本机也不必解释一大堆，一句「这个几秒就完了，本机跑」即可。
+
+### 一之二、内存压力与中途迁移（2026-12-06 用户立）
+
+分流的第二目标是**减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉**。
+Jetsam 杀进程看的是内存压力，不是 CPU——CPU 空着、swap 吃满时照样会杀。所以：
+
+**指标与档位**（工具同口径，`memory_pressure -Q` 可用百分比 + `sysctl -n vm.swapusage`）：
+
+| 档位 | 判据 | 行为 |
+|---|---|---|
+| 重 | 可用 <15%，或 swap 使用率 ≥80% 且可用 <35% | 除几秒级命令与必须本机的操作，一律走 macmini；本机还有吃内存的任务先停掉 |
+| 中 | 可用 <25%，或 swap ≥50% 且可用 <45% | 中等内存的活（npm/pnpm 脚本、vite/tsc、jest/vitest、xcodebuild、docker、Chrome headless、Electron、rsync 大批量）优先放 macmini |
+| 轻 | 其余 | 按常规重型清单判断 |
+
+**随时判断，不只在任务开头**：任务进行中也要看压力。守卫在 agent 干活期间每 45 秒采样一次，
+升到「重」就发一条 steer 消息（当前工具轮结束后、下次 LLM 调用前送达），AI 必须照做：
+
+1. **停**本机还在跑的吃内存任务——后台任务 `background_stop`，前台进程 `kill`；本轮剩余的本机命令别再继续。
+2. **搬**到 macmini 重跑——能断点续跑就带断点参数（`--resume` / 检查点 / 已完成清单跳过），不能就整段搬；长任务加 `background:true`。
+3. **后续默认远端**——除几秒级命令与必须本机的操作，剩下的活全部走 macmini。
+
+命令闸门在压力「重」时会把中等内存命令也拦下（提示先停本机任务再搬），逃生门仍是
+`# AI_LOCAL_OK: <理由>`。`macmini_status` / `/macmini status` 会同时显示内存压力。
+
+怎么快速自查：`sysctl -n vm.swapusage`（used/total）、`memory_pressure -Q`（free 百分比）。
+两块都紧张时不要犹豫，直接搬。
 
 ## 二、怎么跑：优先用 `macmini_run` 工具
 
@@ -217,6 +244,7 @@ macmini_run: rm -rf /tmp/macmini-jobs/<job>.sh /tmp/macmini-jobs/<job>.log
 - ❌ 同一个仓库在两台机器上同时提交（各自 clone 会分叉）——同一仓库同一时间只在一处做 git 写；macmini 上的正常读写（fetch / pull / 分支 + PR）已经放开。
 - ❌ 在 `~/.pi/agent` / `~/.dev/private` 里随手 `rm -rf`——本机同一份也消失，这两个目录没有「重建」这条路。
 - ❌ 把 `node_modules` / `.venv` / 编译缓存 rsync 回本机——架构不通用、还占盘。
+- ❌ 内存压力已经「重」了还在本机硬跑中等任务（`npm test`、`vite dev`、`xcodebuild`）——这正是 cmux / Ghostty 被 Jetsam 杀掉的直接原因；先停本机任务、再搬 macmini。
 - ❌ 在 macmini 上再开一个 pi 会话只为了跑一条命令——费用翻倍，不值得。
 - ❌ 在 macmini 上起 pi 会话却不先验证模型连通——先跑 `python3 ~/.pi/agent/patch/macmini-models/check.py --ping`；不通就查网络 / 凭证并向用户汇报，不要换个模型硬顶。
 - ❌ 在 macmini 上使用两档名单之外的模型（包括 deepseek 官方 / coding-plan / dashscope / zai-coding-cn 等）——2026-12-01 用户立：只认 `allowlist.json` 的 `defaultModels` 与 `authorizedModels`；守卫 `extensions/macmini-model-guard.ts` 会拦，默认名单免授权，授权名单须用户当轮明确同意（命令末尾 `# AI_AUTHORIZED_MODEL` + 条目要求的思考等级）。**授权名单不会被自动选中**，默认名单跑不通时停下来汇报，不自动换模型。

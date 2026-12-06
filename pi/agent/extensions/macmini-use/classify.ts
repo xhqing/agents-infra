@@ -88,6 +88,67 @@ export interface HeavyHit {
 	segment: string;
 }
 
+/** 内存压力采样（纯数据；真正的采样在 pressure.ts，这里只做判定）。 */
+export interface PressureSample {
+	/** `memory_pressure -Q` 的「可用百分比」；读不到时为 -1。 */
+	freePct: number;
+	swapUsedMB: number;
+	swapTotalMB: number;
+}
+
+export type PressureLevel = "轻" | "中" | "重";
+
+/**
+ * 内存压力档位（2026-12-06 用户立）。
+ *
+ * 与 loadavg 是两个独立维度：macOS 的 Jetsam 杀进程（终端 / cmux / Ghostty 被杀）
+ * 由内存压力触发，CPU 空着也会发生。所以分流判断必须同时看这一项。
+ * 阈值：可用 <15%，或 swap 使用率 ≥80% 且可用 <35% = 重；可用 <25%，或
+ * swap ≥50% 且可用 <45% = 中；其余轻。这样「swap 曾经吃高但内存现在已经宽松」
+ * 不会永久亮红灯（macOS 的 swap 占用会滞留，单看使用率会误报）。
+ */
+export function pressureLevel(sample: PressureSample | null | undefined): PressureLevel {
+	if (!sample) return "轻";
+	const ratio = sample.swapTotalMB > 0 ? sample.swapUsedMB / sample.swapTotalMB : 0;
+	const low = sample.freePct >= 0 ? sample.freePct : 100;
+	if (low < 15 || (ratio >= 0.8 && low < 35)) return "重";
+	if (low < 25 || (ratio >= 0.5 && low < 45)) return "中";
+	return "轻";
+}
+
+/**
+ * 中等内存命令清单——只在内存压力「中 / 重」时启用（2026-12-06 用户立）。
+ *
+ * 这些活单看不一定要分流（几秒到一两分钟能跑完），但在内存吃紧时它们正是把
+ * cmux / Ghostty 推过 Jetsam 红线的最后一份压力，所以压力「重」时必须挪走。
+ */
+const MEMORY_HEAVY: Array<{ label: string; re: RegExp }> = [
+	{ label: "npm/pnpm/yarn/bun 脚本（安装 / 构建 / 测试 / dev server）", re: /^(?:npm|pnpm|yarn|bun)\s+(?:ci|install|i|add|build|test|run|exec|dlx)(?:\s|$)/ },
+	{ label: "前端 / TS 构建工具（vite / webpack / next / tsc / jest / vitest …）", re: /^(?:\.\/)?(?:node_modules\/\.bin\/)?(?:vite|webpack|next|nuxt|tsc|esbuild|rollup|turbo|jest|vitest|mocha|playwright|cypress)(?:\s|$)/ },
+	{ label: "python 测试 / 数据处理（pytest、jupyter、streamlit）", re: /^(?:python[\d.]*\s+-m\s+(?:pytest|jupyter|streamlit|pip)|pytest|jupyter|streamlit)(?:\s|$)/ },
+	{ label: "xcodebuild（完整 Xcode 构建）", re: /^xcodebuild(?:\s|$)/ },
+	{ label: "容器构建 / 运行（docker / podman）", re: /^(?:docker|podman)\s+(?:build|run|compose)(?:\s|$)/ },
+	{ label: "Electron / Chrome headless（多进程渲染）", re: /^(?:electron|.*Google Chrome(?:\.app)?\/Contents\/MacOS\/Google Chrome)(?:\s|$)/ },
+	{ label: "rsync 大批量同步", re: /^rsync\s+(?:-\S+\s+)*(?:-a\S*|-r\S*)/ },
+];
+
+/**
+ * 内存压力下的中等命令判定：只对「本机执行」的命令生效（已在远端的不拦）。
+ * 返回 null 表示放行。
+ */
+export function detectMemoryHeavy(command: string): HeavyHit | null {
+	if (!command) return null;
+	for (const raw of command.split(SEGMENT_SPLIT)) {
+		const seg = stripWrappers(raw);
+		if (!seg) continue;
+		if (REMOTE_HEAD_RE.test(seg)) continue;
+		for (const h of MEMORY_HEAVY) {
+			if (h.re.test(seg)) return { label: h.label, segment: seg.slice(0, 120) };
+		}
+	}
+	return null;
+}
+
 /**
  * 判断一条本机命令是否属于「应分流到 macmini」的重型命令。
  * 返回 null 表示不拦（放行）。
