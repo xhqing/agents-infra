@@ -28,7 +28,7 @@
 写含公式的文档（Markdown + LaTeX）时，**每个数学符号必须在首次使用之前用文字说明它是什么**：「X 是 / 为 / 表示 / 记为……」，或者它本身就在定义式左边（`X = …`），或者出现在记号表里。**先写公式、下一行才解释，同样算违规。**
 
 - **范围**：希腊字母与单个大写拉丁字母（σ、μ、α、β、Σ、D、S…）；`n`、`s`、`x` 这类小写单字母在上下文里自明，不检查。
-- **豁免**：通用记号（期望算子 `E[·]`、假设记号 `H_0/H_1`、卡方 `χ²`、函数名）；文件级 `<!-- math-vars-ok: T,alpha -->`；整份豁免 `<!-- math-vars: off -->`；全局白名单 `~/.pi/agent/state/math-vars.json` 的 `allow`。
+- **豁免**：通用记号（期望算子 `E[·]`、假设记号 `H_0/H_1`、卡方 `χ²`、函数名）；`CHANGELOG*.md`（引用历史文字，按文件名跳过）；文件级 `<!-- math-vars-ok: T,alpha -->`；整份豁免 `<!-- math-vars: off -->`；全局白名单 `~/.pi/agent/state/math-vars.json` 的 `allow`。
 - **工具强制**：`extensions/math-var-guard.ts` 在 `write` / `edit` 写 `.md` 前用 `patch/math-vars/check.mjs` 校验，未定义的符号直接 block，并列出「第几行、哪个符号、原句」与三种修法。shell 写入（`cat >`、`sed -i`）不在覆盖范围，事后用 `node ~/.pi/agent/patch/math-vars/check.mjs <file>` 复核；总开关 `~/.pi/agent/state/math-var-guard-off`。
 
 ## 文件命名规范
