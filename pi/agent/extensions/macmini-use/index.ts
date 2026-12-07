@@ -40,7 +40,7 @@ import { resolve } from "node:path";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { LOCAL_MARK, REMOTE_RM_MARK, detectHeavy, detectMemoryHeavy, detectMirrorDelete, detectTaskSignals, isMacminiHost, pressureLevel } from "./classify.ts";
-import { NIGHT_MARK, NIGHT_WINDOW_LABEL, beijingClock, inNightWindow, isCleanupOnly, nightNote } from "./nightgate.ts";
+import { NIGHT_MARK, NIGHT_WINDOW_LABEL, inNightWindow, isCleanupOnly, nightNote } from "./nightgate.ts";
 import { describePressure, readPressure } from "./pressure.ts";
 import { STATUS_SCRIPT, buildScript, execRemote, launchRemote, mapPath } from "./remote.ts";
 import { createIndicator } from "./status.ts";
@@ -71,7 +71,7 @@ function buildBrief(): string {
 		? `- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：现在是夜间禁时段，压力「中 / 重」时先把本机吃内存的活停掉、除几秒级命令外不跑；其余延后到 09:30 之后再用 macmini。`
 		: `- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：内存压力「中」→ 中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）也往外推；「重」→ 除几秒级命令与必须本机的操作外一律走 macmini。**任务跑到一半也要随时看压力**：发现升到「重」就立刻停掉本机重活、用 macmini_run 重跑（能断点续跑就续，不能就整段搬），不要等它跑完。`;
 	const closing = night
-		? `- **夜间禁时段（${NIGHT_WINDOW_LABEL}）**：现在是北京时间 ${beijingClock().text}，macmini 不可用（守卫会拦 macmini_run / macmini_status / ssh mac-mini / 本地 macmini CLI）；唯一例外是收尾禁时段前起的远端后台任务（tail 日志 / tmux kill-session 停任务）。`
+		? `- **夜间禁时段（${NIGHT_WINDOW_LABEL}）**：现在处于禁时段，macmini 不可用（守卫会拦 macmini_run / macmini_status / ssh mac-mini / 本地 macmini CLI）；唯一例外是收尾禁时段前起的远端后台任务（tail 日志 / tmux kill-session 停任务）。`
 		: `- 结论落到行动：分流时说一句「这个放 macmini 跑」；长任务用 \`macmini_run\` 的 background，稍后读日志把结果带回来。`;
 	return `【macmini-use 分流判断（2026-11-03 用户立）】
 用户正在用这台 ${cores} 核 / 8GB 的 MacBook（此刻负载「${level}」，${describePressure(sample)} → 内存压力「${mem}」）；macmini 是 12 核 x64 / 32GB 的常驻算力机，与本机共享 \`~/.pi/agent\` 与 \`~/.dev/private\`（项目代码走 GitHub、各自 clone）。**每条用户指令先花一秒判断「里面的重活要不要放 macmini」**，判断完直接执行、不要问用户——目的是保住用户本机的流畅度。
