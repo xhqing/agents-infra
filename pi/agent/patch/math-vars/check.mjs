@@ -161,6 +161,12 @@ function formsOf(key) {
 	return [key];
 }
 
+/** 按文件名豁免：变更日志是「引用历史文字」的地方，不按数学文档要求。 */
+export function skipFile(path) {
+	const name = String(path).split("/").pop() || "";
+	return /^changelog(?:[._-]local)?\.md$/i.test(name);
+}
+
 export function checkText(rawText, options = {}) {
 	const text = stripNonProse(rawText);
 	const allow = new Set([...BUILTIN_ALLOW, ...(options.allow ?? []), ...loadGlobalAllow()]);
@@ -251,6 +257,7 @@ function main() {
 			badFiles += 1;
 			continue;
 		}
+		if (skipFile(file)) continue;
 		const { violations, skipped } = checkText(text);
 		if (skipped || violations.length === 0) continue;
 		badFiles += 1;

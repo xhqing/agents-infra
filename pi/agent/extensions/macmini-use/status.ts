@@ -15,6 +15,9 @@
  * （`ui.setStatus`）是因为那是终端最底部的一行、和用户说的「输入框下方」不是同一个位置。
  * 用纯字符串数组而不是自定义组件，是为了不额外依赖 `pi-tui` 的运行时导入（少一个失败点）。
  *
+ * 颜色：2026-12-07 用户要求这一行也用红色，与「后台任务还在跑」提醒的风格一致；
+ * 用 `theme.fg("error", …)` 生成 ANSI 串，widget 的字符串数组按 Text 组件渲染、ANSI 会保留。
+ *
  * ## 什么算「正在使用 macmini」
  *
  *   1. **前台调用**：`macmini_run` / `macmini_status` / `/macmini ...` 执行期间，以及
@@ -84,7 +87,17 @@ export function createIndicator(): MacminiIndicator {
 		}
 		if (!latestCtx) return;
 		const total = inflight.size + jobs.size;
-		const content = total === 0 ? undefined : total === 1 ? [LABEL] : [labelWith(total)];
+		const text = total === 0 ? undefined : total === 1 ? LABEL : labelWith(total);
+		let content: string[] | undefined;
+		if (text !== undefined) {
+			let painted = text;
+			try {
+				painted = latestCtx.ui.theme.fg("error", text);
+			} catch {
+				// 非交互模式可能没有主题：退回无颜色文案
+			}
+			content = [painted];
+		}
 		try {
 			latestCtx.ui.setWidget(WIDGET_KEY, content, { placement: "belowEditor" });
 		} catch {

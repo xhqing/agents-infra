@@ -38,9 +38,11 @@ interface Violation {
 }
 
 type Checker = (text: string) => { skipped: boolean; violations: Violation[] };
+type SkipFile = (path: string) => boolean;
 
 /** 懒加载检查器：加载失败就放行（守卫自身故障不能阻塞写作）。 */
 let checkerPromise: Promise<Checker | null> | null = null;
+let skipFileImpl: SkipFile = () => false;
 function getChecker(): Promise<Checker | null> {
 	if (checkerPromise) return checkerPromise;
 	checkerPromise = (async () => {
@@ -49,6 +51,7 @@ function getChecker(): Promise<Checker | null> {
 				checkText?: (text: string) => { skipped: boolean; violations: Violation[] };
 			};
 			if (typeof mod.checkText !== "function") return null;
+			skipFileImpl = typeof mod.skipFile === "function" ? (mod.skipFile as SkipFile) : () => false;
 			return (text: string) => mod.checkText!(text);
 		} catch {
 			return null;
@@ -101,6 +104,7 @@ export default function (pi: ExtensionAPI) {
 			const input = event.input as Record<string, unknown>;
 			const path = typeof input.path === "string" ? input.path : "";
 			if (!path || extname(path).toLowerCase() !== ".md") return;
+			if (skipFileImpl(path)) return;
 
 			let next: string | null = null;
 			if (event.toolName === "write") {
