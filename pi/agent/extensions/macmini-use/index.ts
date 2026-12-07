@@ -40,7 +40,7 @@ import { resolve } from "node:path";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { LOCAL_MARK, REMOTE_RM_MARK, detectHeavy, detectMemoryHeavy, detectMirrorDelete, detectTaskSignals, isMacminiHost, pressureLevel } from "./classify.ts";
-import { NIGHT_MARK, NIGHT_WINDOW_LABEL, inNightWindow, isCleanupOnly, nightNote } from "./nightgate.ts";
+import { NIGHT_WINDOW_LABEL, inNightWindow, isCleanupOnly, nightNote } from "./nightgate.ts";
 import { describePressure, readPressure } from "./pressure.ts";
 import { STATUS_SCRIPT, buildScript, execRemote, launchRemote, mapPath } from "./remote.ts";
 import { createIndicator } from "./status.ts";
@@ -136,7 +136,8 @@ function checkGitWrite(_command: string): GitVerdict {
 
 /** 命令里是否真的在打 macmini（`ssh mac-mini …` 或本地 `macmini` CLI，不走 macmini_run 的路径）。 */
 function callsRemote(command: string): boolean {
-	if (/(?:^|[\s;&|(])ssh\b[^\n]*\bmac-mini\b/.test(command) || /\bmac@mac-mini\b/.test(command)) return true;
+	// 宽松匹配：`sh -c "ssh mac-mini …"` 这类间接调用也要拦住（夜里宁可变误拦）
+	if (/(?:ssh|scp|sftp|rsync)\b[^\n]*\bmac-mini\b/.test(command) || /\bmac@mac-mini\b/.test(command)) return true;
 	// 本地 macmini CLI（~/.local/bin/macmini，ssh 封装）：只认段首词，避免 grep 参数误报
 	return command
 		.split(/\s*(?:&&|\|\||;)\s*/)
@@ -166,7 +167,7 @@ const NIGHT_DENY = (target: string, now: number = Date.now()) =>
 	`现在是${nightNote(now)}。用户 2026-12-07 立的规则：北京时间 21:30 – 次日 09:30 **禁止使用 macmini**，夜里不往那台机器派活。\n` +
 	`- 本轮的活改在本机做；重活安排到 09:30 之后，或先问用户要不要延后 / 接受本机慢跑。\n` +
 	`- 唯一放行：收尾禁时段前已经跑起来的远端后台任务（tail 日志 / pgrep 探测 / tmux kill-session 停任务）。\n` +
-	`- 用户当轮明确要求夜间使用 macmini 时，命令末尾带 \`# ${NIGHT_MARK}\` 重发，并在回复里说明为什么必须现在用。`;
+	`- 这条规则没有 AI 端逃生门：夜间确实要用 macmini，只能由用户本人手敲 /macmini 或自己在终端操作；AI 不得加任何标记绕过。`;
 
 export default function (pi: ExtensionAPI) {
 	// macmini 上不启用：不能把活分流给自己
@@ -321,7 +322,6 @@ export default function (pi: ExtensionAPI) {
 				const cmd = String((input as { command?: string } | undefined)?.command ?? "");
 				if (
 					inNightWindow() &&
-					!cmd.includes(NIGHT_MARK) &&
 					!(toolName === "macmini_run" && isCleanupOnly(cmd))
 				) {
 					return {
@@ -340,7 +340,7 @@ export default function (pi: ExtensionAPI) {
 			if (!command) return;
 			// 直接 `ssh mac-mini …` / 本地 `macmini …` 也是在用 macmini：夜间同样拦，其余情况亮指示器
 			if (callsRemote(command)) {
-				if (inNightWindow() && !command.includes(NIGHT_MARK) && !isCleanupOnly(command)) {
+				if (inNightWindow() && !isCleanupOnly(command)) {
 					return {
 						block: true,
 						reason: NIGHT_DENY("bash 里直接调用 macmini（ssh mac-mini / 本地 macmini CLI）"),
