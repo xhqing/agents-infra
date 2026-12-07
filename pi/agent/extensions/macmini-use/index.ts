@@ -25,6 +25,11 @@
  *      旧的「git 只读」前提（两边共写一份 `.git`）已消失——macmini 可以正常 fetch / pull /
  *      提交 / 推送；唯一保留的是团队通用的 remote main 锁定（改动走分支 + PR + CI，由
  *      `git-main-guard.ts` 两机一致拦住 main 上的 add / commit 与 push main）。
+ *   ⑤ **夜间禁用（2026-12-07 用户立）**：北京时间 21:30 – 次日 09:30 禁止使用 macmini——
+ *      `macmini_run` / `macmini_status` / `ssh mac-mini …` / 本地 `macmini` CLI 一律拦下，
+ *      只放行收尾既有任务的只读 / 停止操作（tail 日志、pgrep 探测、tmux kill-session）。
+ *      同时每轮分流判断与内存压力提醒在夜间会改口「本机做或延后」，不再叫 AI 往 macmini 搬。
+ *      判定纯函数在 nightgate.ts。
  *
  * 只在非 macmini 上生效（hostname 判定）：在 macmini 上「分流给自己」没有意义。
  * 判定逻辑在 classify.ts / remote.ts（纯函数，可单独测），本文件只做接线与 UI。
@@ -35,6 +40,7 @@ import { resolve } from "node:path";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { LOCAL_MARK, REMOTE_RM_MARK, detectHeavy, detectMemoryHeavy, detectMirrorDelete, detectTaskSignals, isMacminiHost, pressureLevel } from "./classify.ts";
+import { NIGHT_MARK, NIGHT_WINDOW_LABEL, beijingClock, inNightWindow, isCleanupOnly, nightNote } from "./nightgate.ts";
 import { describePressure, readPressure } from "./pressure.ts";
 import { STATUS_SCRIPT, buildScript, execRemote, launchRemote, mapPath } from "./remote.ts";
 import { createIndicator } from "./status.ts";
@@ -56,13 +62,24 @@ function buildBrief(): string {
 	const { cores, level } = localLoad();
 	const sample = readPressure();
 	const mem = pressureLevel(sample);
+	// 夜间禁时段（2026-12-07 用户立）：分流建议必须改口，不能一边禁一边叫 AI 搬过去
+	const night = inNightWindow();
+	const splitLine = night
+		? `- 分流（用 \`macmini_run\` 工具，别手写 ssh）：**现在是夜间禁时段，macmini 不可用——分流暂停**；重活延后到 09:30 之后，或先问用户要不要延后 / 接受本机慢跑。`
+		: `- 分流（用 \`macmini_run\` 工具，别手写 ssh）：预计会占本机 CPU / 内存十几秒以上的编译 / 构建 / 测试套件 / 媒体转码 / 批量渲染 / 数据回测 / 大文件扫描 / 大下载；上面负载是「中 / 重」时把门槛再降，看着会跑一阵就分流。`;
+	const memLine = night
+		? `- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：现在是夜间禁时段，压力「中 / 重」时先把本机吃内存的活停掉、除几秒级命令外不跑；其余延后到 09:30 之后再用 macmini。`
+		: `- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：内存压力「中」→ 中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）也往外推；「重」→ 除几秒级命令与必须本机的操作外一律走 macmini。**任务跑到一半也要随时看压力**：发现升到「重」就立刻停掉本机重活、用 macmini_run 重跑（能断点续跑就续，不能就整段搬），不要等它跑完。`;
+	const closing = night
+		? `- **夜间禁时段（${NIGHT_WINDOW_LABEL}）**：现在是北京时间 ${beijingClock().text}，macmini 不可用（守卫会拦 macmini_run / macmini_status / ssh mac-mini / 本地 macmini CLI）；唯一例外是收尾禁时段前起的远端后台任务（tail 日志 / tmux kill-session 停任务）。`
+		: `- 结论落到行动：分流时说一句「这个放 macmini 跑」；长任务用 \`macmini_run\` 的 background，稍后读日志把结果带回来。`;
 	return `【macmini-use 分流判断（2026-11-03 用户立）】
 用户正在用这台 ${cores} 核 / 8GB 的 MacBook（此刻负载「${level}」，${describePressure(sample)} → 内存压力「${mem}」）；macmini 是 12 核 x64 / 32GB 的常驻算力机，与本机共享 \`~/.pi/agent\` 与 \`~/.dev/private\`（项目代码走 GitHub、各自 clone）。**每条用户指令先花一秒判断「里面的重活要不要放 macmini」**，判断完直接执行、不要问用户——目的是保住用户本机的流畅度。
-- 分流（用 \`macmini_run\` 工具，别手写 ssh）：预计会占本机 CPU / 内存十几秒以上的编译 / 构建 / 测试套件 / 媒体转码 / 批量渲染 / 数据回测 / 大文件扫描 / 大下载；上面负载是「中 / 重」时把门槛再降，看着会跑一阵就分流。
-- **第二目标：减少本机资源压力，别让 macOS 把 cmux / Ghostty 终端进程杀掉（2026-12-06 用户立）**：内存压力「中」→ 中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）也往外推；「重」→ 除几秒级命令与必须本机的操作外一律走 macmini。**任务跑到一半也要随时看压力**：发现升到「重」就立刻停掉本机重活、用 macmini_run 重跑（能断点续跑就续，不能就整段搬），不要等它跑完。
+${splitLine}
+${memLine}
 - 留本机：几秒内结束的短命令；需要 GUI / VSCode / osascript / 焦点 / 剪贴板 / Keychain；需要 arm64 产物或本机 node_modules；git 写 / gh / 发版 / CI；操作未镜像路径（~/Downloads、/Volumes、~/Library、~/Key、~/.ssh）。
 - 硬约束：只有 \`~/.pi/agent\` 与 \`~/.dev/private\` 在同步（改前需飞书快照、删根禁止）；项目代码走 GitHub，macmini 上是独立 clone；构建缓存导到 /tmp。
-- 结论落到行动：分流时说一句「这个放 macmini 跑」；长任务用 \`macmini_run\` 的 background，稍后读日志把结果带回来。`;
+${closing}`;
 }
 
 /** 本机与 macmini 的负载概览文本。 */
@@ -117,9 +134,13 @@ function checkGitWrite(_command: string): GitVerdict {
 	return { blocked: false };
 }
 
-/** 命令里是否真的在打 macmini（`ssh mac-mini …` 这类直接调用，不走 macmini_run 的路径）。 */
+/** 命令里是否真的在打 macmini（`ssh mac-mini …` 或本地 `macmini` CLI，不走 macmini_run 的路径）。 */
 function callsRemote(command: string): boolean {
-	return /(?:^|[\s;&|(])ssh\b[^\n]*\bmac-mini\b/.test(command) || /\bmac@mac-mini\b/.test(command);
+	if (/(?:^|[\s;&|(])ssh\b[^\n]*\bmac-mini\b/.test(command) || /\bmac@mac-mini\b/.test(command)) return true;
+	// 本地 macmini CLI（~/.local/bin/macmini，ssh 封装）：只认段首词，避免 grep 参数误报
+	return command
+		.split(/\s*(?:&&|\|\||;)\s*/)
+		.some((seg) => /^(?:~\/\.local\/bin\/)?macmini(?:\s|$)/.test(seg.trim()));
 }
 
 const HEAVY_DENY = (label: string, segment: string) =>
@@ -134,9 +155,18 @@ const MEMORY_DENY = (label: string, segment: string, memLine: string) =>
 	`[macmini-use] 已拦下这条本机命令：**${label}** 在内存压力「重」时不允许在本机跑（${memLine}）。\n` +
 	`命中片段：\`${segment}\`\n` +
 	`为什么拦：macOS 的 Jetsam 会因内存压力直接杀掉终端进程（cmux / Ghostty 被系统杀就是这么来的）。这类中等内存的活现在跑，等于把它们推向被杀的红线。\n` +
-	`- 首选：改用 \`macmini_run\` 工具（长任务传 background:true）。\n` +
-	`- 本机上还有没跑完的吃内存任务时，先停掉它（background_stop / kill），再把活整段搬到 macmini 重跑。\n` +
+	(inNightWindow()
+		? `- 但现在是${nightNote()}——macmini 夜间禁用，不能搬过去。先把本机吃内存任务停掉（background_stop / kill），这活延后到 09:30 之后再搬，或先问用户要不要延后 / 接受本机慢跑。\n`
+		: `- 首选：改用 \`macmini_run\` 工具（长任务传 background:true）。\n` +
+			`- 本机上还有没跑完的吃内存任务时，先停掉它（background_stop / kill），再把活整段搬到 macmini 重跑。\n`) +
 	`- 确需在本机跑（几秒级 / 必须本机），在命令末尾加 \`# ${LOCAL_MARK}: <一句话理由>\` 重发。`;
+
+const NIGHT_DENY = (target: string, now: number = Date.now()) =>
+	`[macmini-use] 已拦下：**${target}**。\n` +
+	`现在是${nightNote(now)}。用户 2026-12-07 立的规则：北京时间 21:30 – 次日 09:30 **禁止使用 macmini**，夜里不往那台机器派活。\n` +
+	`- 本轮的活改在本机做；重活安排到 09:30 之后，或先问用户要不要延后 / 接受本机慢跑。\n` +
+	`- 唯一放行：收尾禁时段前已经跑起来的远端后台任务（tail 日志 / pgrep 探测 / tmux kill-session 停任务）。\n` +
+	`- 用户当轮明确要求夜间使用 macmini 时，命令末尾带 \`# ${NIGHT_MARK}\` 重发，并在回复里说明为什么必须现在用。`;
 
 export default function (pi: ExtensionAPI) {
 	// macmini 上不启用：不能把活分流给自己
@@ -164,15 +194,19 @@ export default function (pi: ExtensionAPI) {
 		if (!escalated && now - lastWarnAt < MIGRATE_COOLDOWN_MS) return;
 		lastWarnAt = now;
 		const { level: cpuLevel } = localLoad();
+		// 夜间禁时段（2026-12-07 用户立）：压力「重」仍要催停本机任务，但不能再叫 AI 往 macmini 搬
+		const content = inNightWindow()
+			? `【macmini-use 中途迁移】${describePressure(sample)}、CPU 负载「${cpuLevel}」 → 本机内存压力已「重」，cmux / Ghostty 这类终端进程有被 macOS 杀掉的风险。\n` +
+				`但现在是${nightNote()}，macmini 不可用。立刻处理：① 停掉本机上还在跑的吃内存任务（后台任务用 background_stop、前台进程 kill，本轮剩余的本机命令别再继续）；② 需要重跑的活延后到 09:30 之后再搬 macmini，或先问用户是否接受本机慢跑 / 延后；③ 不要为了腾内存去绕夜间守卫。`
+			: `【macmini-use 中途迁移】${describePressure(sample)}、CPU 负载「${cpuLevel}」 → 本机内存压力已「重」，cmux / Ghostty 这类终端进程有被 macOS 杀掉的风险。\n` +
+				`立刻处理：① 停掉本机上还在跑的吃内存任务（后台任务用 background_stop、前台进程 kill，本轮剩余的本机命令别再继续）；② 把同一件事改用 macmini_run 重跑（长任务加 background:true，之后 tail 日志）；能断点续跑就带断点参数，不能就整段搬；③ 接下来除几秒级命令与必须本机的操作，一律走 macmini。`;
 		try {
 			void pi
 				.sendMessage(
 					{
 						customType: "macmini-use",
 						display: false, // 只进 AI 上下文，不打扰用户界面
-						content:
-							`【macmini-use 中途迁移】${describePressure(sample)}、CPU 负载「${cpuLevel}」 → 本机内存压力已「重」，cmux / Ghostty 这类终端进程有被 macOS 杀掉的风险。\n` +
-							`立刻处理：① 停掉本机上还在跑的吃内存任务（后台任务用 background_stop、前台进程 kill，本轮剩余的本机命令别再继续）；② 把同一件事改用 macmini_run 重跑（长任务加 background:true，之后 tail 日志）；能断点续跑就带断点参数，不能就整段搬；③ 接下来除几秒级命令与必须本机的操作，一律走 macmini。`,
+						content,
 					},
 					{ deliverAs: "steer", triggerTurn: true },
 				)
@@ -282,6 +316,21 @@ export default function (pi: ExtensionAPI) {
 			};
 			// 使用 macmini 的工具调用：登记前台使用状态（结束时由 tool_result 销号）
 			if (toolName === "macmini_run" || toolName === "macmini_status") {
+				// 夜间禁用（2026-12-07 用户立）：北京时间 21:30 – 次日 09:30 不往 macmini 派活；
+				// 只放行收尾既有任务的只读 / 停止操作（tail 日志、pgrep 探测、tmux kill-session）。
+				const cmd = String((input as { command?: string } | undefined)?.command ?? "");
+				if (
+					inNightWindow() &&
+					!cmd.includes(NIGHT_MARK) &&
+					!(toolName === "macmini_run" && isCleanupOnly(cmd))
+				) {
+					return {
+						block: true,
+						reason: NIGHT_DENY(
+							toolName === "macmini_run" ? "macmini_run（往 macmini 派活）" : "macmini_status（查看 macmini 负载）",
+						),
+					};
+				}
 				indicator.attach(ctx);
 				indicator.begin(toolCallId ?? `anon-${Date.now()}`);
 				return;
@@ -289,8 +338,14 @@ export default function (pi: ExtensionAPI) {
 			if (toolName !== "bash" && toolName !== "background_run") return;
 			const command = input?.command ?? "";
 			if (!command) return;
-			// 直接 `ssh mac-mini …` 也是在用 macmini：同样亮起指示器
+			// 直接 `ssh mac-mini …` / 本地 `macmini …` 也是在用 macmini：夜间同样拦，其余情况亮指示器
 			if (callsRemote(command)) {
+				if (inNightWindow() && !command.includes(NIGHT_MARK) && !isCleanupOnly(command)) {
+					return {
+						block: true,
+						reason: NIGHT_DENY("bash 里直接调用 macmini（ssh mac-mini / 本地 macmini CLI）"),
+					};
+				}
 				indicator.attach(ctx);
 				indicator.begin(toolCallId ?? `anon-${Date.now()}`);
 			}
@@ -319,11 +374,13 @@ export default function (pi: ExtensionAPI) {
 			"cwd 传本机会话里的路径即可，自动映射成 macmini 的镜像路径（/Users/xhq → /Users/mac）；产物写进 `~/.pi/agent` 或 `~/.dev/private` 会同步回本机（改前需快照）；写在 `~/Developer` 下**不会**回流——项目代码走 GitHub，需要产物就落 /tmp 再 scp，或按流程提交推送。" +
 			"长任务传 background:true——它在 macmini 上开一个**独立 tmux 会话**跑（2026-11-16 用户立规：后台进程一律在 tmux 里跑，SSH / 终端断了任务也不丢），返回日志路径后，再用本工具执行 tail 取进度 / 结果。" +
 			"远端前置：x64 / 32GB；2026-11-05 架构改造后项目代码走 GitHub（`~/Developer` 不再同步），只有 `~/.pi/agent` 与 `~/.dev/private` 双向同步——这两个目录允许改删内容但必须先做飞书快照，且目录根本身禁止删除；其余路径的递归删除默认被拒。" +
-			"几秒就能结束的短命令不要用它（SSH 往返更慢），留本机 bash 即可。",
+			"几秒就能结束的短命令不要用它（SSH 往返更慢），留本机 bash 即可。" +
+			"北京时间 21:30 – 次日 09:30 是夜间禁时段（2026-12-07 用户立）：此间不得使用 macmini，守卫会拦下；本机执行或延后到 09:30 之后，仅收尾既有后台任务（tail 日志 / tmux kill-session）放行。",
 		promptSnippet: "在 macmini 算力机上跑重活（构建 / 转码 / 回测 / 长任务），给本机减负",
 		promptGuidelines: [
 			"Use macmini_run（而不是本机 bash）执行重型、长耗时任务：编译 / 构建 / 测试套件 / 媒体转码 / 批量渲染 / 数据回测 / 大文件扫描 / 大下载；几秒内结束的短命令仍用本机 bash。",
 			"本机内存压力「中 / 重」时（swap 高、可用内存低）也用它把中等内存的活（npm/pnpm 脚本、vite/tsc、node、xcodebuild、docker、Chrome headless）分流出去——保护 cmux / Ghostty 不被 macOS 杀掉；任务跑到一半压力升高时，先停掉本机重活再用本工具重跑（能断点续跑就续）。",
+			"北京时间 21:30 – 次日 09:30 不要用 macmini（夜间禁时段，2026-12-07 用户立，守卫会拦）：本轮的活在本机做，重活延后到 09:30 之后或先问用户；只有收尾禁时段前起的远端后台任务（tail 日志 / tmux kill-session）可以。",
 		],
 		parameters: Type.Object({
 			command: Type.String({ description: "要在 macmini 上执行的 shell 命令（原样执行，不需要自己加 ssh）" }),
@@ -451,7 +508,7 @@ export default function (pi: ExtensionAPI) {
 		name: "macmini_status",
 		label: "macmini 负载",
 		description:
-			"查看本机（MacBook，8 核 / 8GB）与 macmini（12 核 x64 / 32GB）的实时负载、可用磁盘、占 CPU 的进程，用来判断重活该不该分流。几秒返回。",
+			"查看本机（MacBook，8 核 / 8GB）与 macmini（12 核 x64 / 32GB）的实时负载、可用磁盘、占 CPU 的进程，用来判断重活该不该分流。几秒返回。北京时间 21:30 – 次日 09:30（夜间禁时段）不可用。",
 		parameters: Type.Object({}),
 		async execute(_toolCallId, _params, _signal, _onUpdate, ctx: ExtensionContext) {
 			indicator.attach(ctx);
@@ -464,6 +521,11 @@ export default function (pi: ExtensionAPI) {
 	pi.registerCommand("macmini", {
 		description: "在 macmini 上跑命令：/macmini status 看两机负载；/macmini <命令> 远端执行；/macmini bg <命令> 后台执行",
 		handler: async (args, ctx: ExtensionContext) => {
+			// 夜间禁时段（2026-12-07 用户立）：用户手敲 /macmini 是他本人的明确操作，照常执行
+			// （守卫约束的是 AI 自主使用）；只提醒一句当前时间，避免误以为守卫失灵。
+			if (inNightWindow()) {
+				ctx.ui.notify(`注意：现在是${nightNote()}。你手动发起的本次照常执行；AI 在禁时段内不会自主使用 macmini。`, "warning");
+			}
 			// 用户手敲 /macmini 也是一次「正在使用 macmini」：挂出指示器，执行完就撤
 			indicator.attach(ctx);
 			const useId = `cmd-${Date.now()}`;
