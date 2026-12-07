@@ -63,6 +63,11 @@ export interface MacminiIndicator {
 	trackJob(job: RemoteJob): void;
 	/** 清空全部登记并撤掉指示器（会话开始 / 结束、扩展卸载时用）。 */
 	reset(ctx?: ExtensionContext): void;
+	/**
+	 * 恢复远端仍在跑的后台任务登记（`/reload` 重新加载扩展后，jobs 表是空的，
+	 * 但 macmini 上的任务还在跑）。探测 /tmp/macmini-jobs/*.sh，pgrep 还在的就登记。
+	 */
+	recover(ctx: ExtensionContext): void;
 	/** 停掉轮询定时器（扩展卸载时用）。 */
 	dispose(): void;
 }
@@ -162,6 +167,40 @@ export function createIndicator(): MacminiIndicator {
 			jobs.clear();
 			if (ctx) latestCtx = ctx;
 			render();
+		},
+		recover(ctx: ExtensionContext) {
+			if (ctx) latestCtx = ctx;
+			void (async () => {
+				try {
+					const listing = await execRemote(
+						"ls -1 /tmp/macmini-jobs/*.sh 2>/dev/null || true",
+						{ timeoutMs: 15_000 },
+					);
+					if (listing.code !== 0) return;
+					const scripts = listing.stdout
+						.split("\n")
+						.map((line) => line.trim())
+						.filter(Boolean);
+					if (scripts.length === 0) return;
+					const probe = scripts
+						.map(
+							(script) =>
+								`if pgrep -f ${shq(script)} >/dev/null 2>&1; then echo "RUNNING ${script}"; fi`,
+						)
+						.join("\n");
+					const live = await execRemote(probe, { timeoutMs: 15_000 });
+					if (live.code !== 0) return;
+					for (const line of live.stdout.split("\n")) {
+						const match = line.match(/^RUNNING (.+)$/);
+						if (match?.[1]) {
+							jobs.set(match[1], { id: match[1], scriptPath: match[1], since: Date.now() });
+						}
+					}
+					render();
+				} catch {
+					// 探测失败不影响会话
+				}
+			})();
 		},
 		dispose() {
 			clearInterval(timer);
