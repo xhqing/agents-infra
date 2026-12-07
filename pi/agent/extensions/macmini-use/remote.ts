@@ -159,8 +159,12 @@ export interface LaunchResult {
  * 后台启动：把脚本写成远端 /tmp 下的文件，在**独立 tmux 会话**里跑，立刻返回日志路径。
  * 2026-11-16 用户立规：后台进程一律在 tmux 里跑（SSH 断了 / 终端关了任务也不丢）。
  * 之后用 `macmini_run` 执行 `tail -n 60 <log>` 取进度 / 结果。
+ *
+ * `owner` 是发起任务的会话 id：写到 `/tmp/macmini-jobs/<jobId>.owner`，`status.ts` 的
+ * `recover`（/reload 后恢复指示器）据此只认领**本会话**起的任务——否则任何新开的
+ * session 都会把别人还在跑的任务算成自己的、误亮「using macmini」（2026-12-07 用户反馈）。
  */
-export async function launchRemote(script: string, label: string): Promise<LaunchResult> {
+export async function launchRemote(script: string, label: string, owner = ""): Promise<LaunchResult> {
 	const jobId = `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 	const session = `pi-mm-${jobId}`;
 	const scriptPath = `/tmp/macmini-jobs/${jobId}.sh`;
@@ -185,6 +189,8 @@ export async function launchRemote(script: string, label: string): Promise<Launc
 		"mkdir -p /tmp/macmini-jobs",
 		// 用 hex + xxd 写脚本：避开所有引号 / 换行 / $ 的转义问题。
 		`printf '%s' '${hex}' | xxd -r -p > ${scriptPath}`,
+		// 任务归属：记录发起会话的 id，供 recover 只恢复本会话的任务（详见函数注释）。
+		owner ? `printf '%s' ${shq(owner)} > ${shq(`/tmp/macmini-jobs/${jobId}.owner`)}` : "true",
 		`tmux kill-session -t =${session} 2>/dev/null || true`,
 		`tmux new-session -d -s ${session} -c "$HOME" /bin/bash ${scriptPath}`,
 		`tmux list-panes -t =${session} -F 'PID=#{pane_pid}'`,

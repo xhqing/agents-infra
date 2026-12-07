@@ -25,11 +25,31 @@
  *   2. **后台任务**：`macmini_run` 用 background:true 起的远端任务——工具调用早已返回，
  *      但进程还在 macmini 上跑，所以每 20 秒用 `pgrep -f <脚本路径>` 探一次，全都跑完就撤。
  *
+ * ## 只提示「本会话」用的 macmini（2026-12-07 用户立）
+ *
+ * 指示器属于**发起使用的会话**：新建 / 打开另一个 session 时，即使 macmini 上还有别的会话
+ * 起的后台任务在跑，新会话也不能亮这行提示（用户原话：“只能是使用了 macmini 的 session
+ * 才能提示”）。/reload 后本会话的任务仍要继续显示，所以每个后台任务在远端启动时都会把
+ * 发起会话的 id 写成 `/tmp/macmini-jobs/<jobId>.owner`，recover 只认领 owner 等于本会话 id 的任务。
+ *
  * 计数归零（没有前台调用、没有活着的后台任务）就撤掉指示器，不留残影。
  */
 
+import { appendFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { execRemote, shq } from "./remote.ts";
+
+/** 调试日志（排查 /reload 后横幅不恢复，2026-12-07）。写 state/ 下，随镜像排除。 */
+const DEBUG_LOG = resolve(homedir(), ".pi/agent/state/macmini-use-recover.log");
+function debugLog(message: string): void {
+	try {
+		appendFileSync(DEBUG_LOG, `[${new Date().toISOString()}] ${message}\n`);
+	} catch {
+		// 日志失败不影响功能
+	}
+}
 
 /** widget 的 key（多扩展共用 widget 区，各自占自己的 key）。 */
 const WIDGET_KEY = "macmini-use";
@@ -75,10 +95,21 @@ export interface MacminiIndicator {
 export function createIndicator(): MacminiIndicator {
 	/** 最新 ctx：widget 只能通过某个 ctx 的 ui 来设置。 */
 	let latestCtx: ExtensionContext | undefined;
+	/** 本会话的 session id（recover 只认领本会话起的远端任务，见文件头）。 */
+	let sessionId: string | undefined;
 	/** 进行中的前台调用（id → 开始时间）。 */
 	const inflight = new Map<string, number>();
 	/** 还在 macmini 上跑的后台任务（jobId → 任务信息 + 登记时间）。 */
 	const jobs = new Map<string, RemoteJob & { since: number }>();
+
+	/** 从 ctx 读会话 id；拿不到时返回 undefined（宁可漏显，也不误显别的会话）。 */
+	const readSessionId = (ctx: ExtensionContext): string | undefined => {
+		try {
+			return ctx.sessionManager?.getSessionId?.() || undefined;
+		} catch {
+			return undefined;
+		}
+	};
 
 	/** 按「前台计数 + 后台任务数」重画（0 就撤掉；任何异常都不抛）。 */
 	const render = (): void => {
@@ -146,6 +177,7 @@ export function createIndicator(): MacminiIndicator {
 	return {
 		attach(ctx: ExtensionContext) {
 			if (!ctx) return;
+			sessionId = readSessionId(ctx) ?? sessionId;
 			const unchanged = latestCtx === ctx;
 			latestCtx = ctx;
 			if (!unchanged) render();
@@ -169,26 +201,27 @@ export function createIndicator(): MacminiIndicator {
 			render();
 		},
 		recover(ctx: ExtensionContext) {
-			if (ctx) latestCtx = ctx;
+			if (ctx) {
+				latestCtx = ctx;
+				sessionId = readSessionId(ctx) ?? sessionId;
+			}
+			const sid = sessionId;
+			debugLog(`recover called hasCtx=${Boolean(ctx)} sessionId=${sid ?? "(none)"}`);
+			// 拿不到会话 id 就不恢复：宁可提示晚一点出现，也不把别的会话的任务误算成自己的。
+			if (!sid) return;
 			void (async () => {
 				try {
-					const listing = await execRemote(
-						"ls -1 /tmp/macmini-jobs/*.sh 2>/dev/null || true",
-						{ timeoutMs: 15_000 },
-					);
-					if (listing.code !== 0) return;
-					const scripts = listing.stdout
-						.split("\n")
-						.map((line) => line.trim())
-						.filter(Boolean);
-					if (scripts.length === 0) return;
-					const probe = scripts
-						.map(
-							(script) =>
-								`if pgrep -f ${shq(script)} >/dev/null 2>&1; then echo "RUNNING ${script}"; fi`,
-						)
-						.join("\n");
+					// 只认领 owner 文件写着本会话 id 的任务（launchRemote 在远端启动时写入）；
+					// 别的会话起的任务、以及本改动之前起的无 owner 老任务，一律不算本会话的。
+					const probe = [
+						`for f in /tmp/macmini-jobs/*.sh; do`,
+						`  [ -e "$f" ] || continue`,
+						`  [ "$(cat "\${f%.sh}.owner" 2>/dev/null)" = ${shq(sid)} ] || continue`,
+						`  if pgrep -f "$f" >/dev/null 2>&1; then echo "RUNNING $f"; fi`,
+						`done`,
+					].join("\n");
 					const live = await execRemote(probe, { timeoutMs: 15_000 });
+					debugLog(`live code=${live.code} out=${live.stdout.replace(/\n/g, " | ").slice(0, 200)}`);
 					if (live.code !== 0) return;
 					for (const line of live.stdout.split("\n")) {
 						const match = line.match(/^RUNNING (.+)$/);
@@ -196,9 +229,10 @@ export function createIndicator(): MacminiIndicator {
 							jobs.set(match[1], { id: match[1], scriptPath: match[1], since: Date.now() });
 						}
 					}
+					debugLog(`jobs after recover=${jobs.size}`);
 					render();
-				} catch {
-					// 探测失败不影响会话
+				} catch (error) {
+					debugLog(`recover failed: ${String(error).slice(0, 200)}`);
 				}
 			})();
 		},
@@ -206,6 +240,7 @@ export function createIndicator(): MacminiIndicator {
 			clearInterval(timer);
 			inflight.clear();
 			jobs.clear();
+			sessionId = undefined; // 会话结束：下一个 session 必须自己重新认领，不继承旧 id
 			render();
 		},
 	};
