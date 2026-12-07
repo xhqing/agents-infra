@@ -194,6 +194,9 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_start", async (_event, ctx) => {
 		indicator.attach(ctx);
+		// /reload 重建扩展后 jobs 表是空的，远端任务还在跑：重新探测并登记，
+		// 否则「using macmini」提示会消失（2026-12-07 用户实测反馈）。
+		indicator.recover(ctx);
 	});
 	pi.on("session_shutdown", async () => {
 		if (monitor) {
