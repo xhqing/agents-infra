@@ -89,6 +89,15 @@ function trimOutput(text: string, max = 20_000): string {
 	return `${text.slice(0, head)}\n\n…（中间省略 ${text.length - head - tail} 字符）…\n\n${text.slice(-tail)}`;
 }
 
+/** 当前会话 id：随后台任务写到远端 owner 文件，recover 时据此只认领本会话的任务。 */
+function sessionIdOf(ctx: ExtensionContext | undefined): string {
+	try {
+		return ctx?.sessionManager?.getSessionId?.() ?? "";
+	} catch {
+		return "";
+	}
+}
+
 interface GitVerdict {
 	blocked: boolean;
 	hit?: string;
@@ -388,7 +397,7 @@ export default function (pi: ExtensionAPI) {
 			const script = buildScript(mapped.remote || null, command);
 
 			if (params.background) {
-				const job = await launchRemote(script, String(params.label ?? ""));
+				const job = await launchRemote(script, String(params.label ?? ""), sessionIdOf(ctx));
 				// 后台任务在工具调用返回后仍占着 macmini：登记存活跟踪，跑完自动撤指示器
 				if (!job.error) indicator.trackJob({ id: job.jobId, scriptPath: job.scriptPath });
 				if (job.error) {
@@ -475,7 +484,7 @@ export default function (pi: ExtensionAPI) {
 			return;
 		}
 		if (raw.startsWith("bg ")) {
-			const job = await launchRemote(buildScript(cwdRemote, raw.slice(3).trim()), "slash-command");
+			const job = await launchRemote(buildScript(cwdRemote, raw.slice(3).trim()), "slash-command", sessionIdOf(ctx));
 			// 后台任务同样登记存活跟踪（跑完自动撤指示器）
 			if (!job.error) indicator.trackJob({ id: job.jobId, scriptPath: job.scriptPath });
 			ctx.ui.notify(
