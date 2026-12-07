@@ -138,6 +138,8 @@ function checkGitWrite(_command: string): GitVerdict {
 function callsRemote(command: string): boolean {
 	// 宽松匹配：`sh -c "ssh mac-mini …"` 这类间接调用也要拦住（夜里宁可变误拦）
 	if (/(?:ssh|scp|sftp|rsync)\b[^\n]*\bmac-mini\b/.test(command) || /\bmac@mac-mini\b/.test(command)) return true;
+	// 已知会 ssh 到 macmini 的脚本（macmini-models/check.py --ping 会在远端实测模型）
+	if (/macmini-models\/check\.py[^\n]*--ping/.test(command)) return true;
 	// 本地 macmini CLI（~/.local/bin/macmini，ssh 封装）：只认段首词，避免 grep 参数误报
 	return command
 		.split(/\s*(?:&&|\|\||;)\s*/)
