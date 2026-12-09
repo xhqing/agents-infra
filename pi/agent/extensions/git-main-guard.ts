@@ -26,9 +26,12 @@
  *    `git merge` 不在这里判：它由钩子层的 `pre-merge-commit` 兜（快进合并不触发该钩子，
  *    所以 `git merge --ff-only origin/main` 天然不受影响）。
  *
- * 后置审计（只告警不阻塞，2026-11-24 加）：bash 每次执行前后各拍一次快照，`refs/heads/main`
+ * 后置审计（只告警不阻塞，2026-11-24 加）：bash 执行前后拍快照，`refs/heads/main`
  * 或「当前停在 main 的 HEAD」发生**非快进移动**时向会话发告警——覆盖 reset / force /
  * 别人脚本这类无法在调用前判断的形态（git 没有 pre-reset / pre-checkout 钩子）。
+ * 2026-12-09 性能优化：含 git 的命令（含包着 git 的流程脚本）每次都拍；其它命令最多
+ * 每 30 秒拍一次（原先每条 bash 都拍，前后各 4 次 git 子进程 ≈ 166ms，实测只有 10.4%
+ * 的 bash 与 git 有关）。
  * 判定用 `merge-base --is-ancestor`，所以正常的快进同步（merge --ff-only、pull --ff-only、
  * pa-merge.sh 的快进）不会误报。
  *
@@ -62,6 +65,12 @@ const PA_GATE_MARK = "PA_MERGE_GATE=1";
 const VISIBILITY_CACHE = join(homedir(), ".pi", "agent", "state", "repo-visibility.json");
 const VISIBILITY_TTL_MS = 24 * 60 * 60 * 1000;
 const AUDIT_LOG = join(homedir(), ".pi", "agent", "state", "main-lock-audit.log");
+
+/** 审计节流：非 git 命令最多每 30 秒拍一次快照（脚本改引用仍能在下一个窗口内被发现）。 */
+const AUDIT_MIN_INTERVAL_MS = 30_000;
+/** 可能改动 git 状态的命令：显式 git + 包着 git 的流程脚本（这些命令每次都拍）。 */
+const GIT_TOUCHING =
+	/\bgit\b|pa-merge\.sh|pa-release\.sh|pa-worktree\.sh|worktree-adopt\.py|agents-infra-publish\/publish\.py|apps\/publish\.sh/;
 
 const SEGMENT_SPLIT = /&&|\|\||;|\n|\|/;
 const GIT_SEGMENT = /^git(?=\s|$)/;
@@ -338,6 +347,15 @@ export default function (pi: ExtensionAPI) {
 		}
 	};
 
+	// 后置审计节流状态：目录 → 上次拍快照时间；按命令记录本次实际拍过快照的目录
+	// （按命令而不是全局集合，避开多个工具并发时互相覆盖）。
+	const lastAuditedAt = new Map<string, number>();
+	const auditedByCommand = new Map<string, Set<string>>();
+	const shouldAudit = (dir: string, command: string): boolean => {
+		if (GIT_TOUCHING.test(command)) return true;
+		return Date.now() - (lastAuditedAt.get(dir) ?? 0) >= AUDIT_MIN_INTERVAL_MS;
+	};
+
 	// 每条 bash 命令涉及到的目录：从 `-C` 与 cwd 收集，供前后快照用。
 	const dirsOf = (command: string, cwd: string): string[] => {
 		const dirs = new Set<string>([cwd]);
@@ -362,8 +380,12 @@ export default function (pi: ExtensionAPI) {
 			// 前置审计：先对本次涉及的目录拍快照（同时补报「上次离开后发生的非快进移动」，
 			// 例如用户在终端里自己 push -f / reset），得到的就是本命令执行「前」的 HEAD。
 			const preWarnings: string[] = [];
+			const audited = new Set<string>();
 			for (const dir of involved) {
 				try {
+					if (!shouldAudit(dir, command)) continue;
+					lastAuditedAt.set(dir, Date.now());
+					audited.add(dir);
 					const warning = observe(dir);
 					if (warning) preWarnings.push(warning);
 				} catch {
@@ -371,6 +393,7 @@ export default function (pi: ExtensionAPI) {
 				}
 			}
 			if (preWarnings.length > 0) notify(preWarnings.join("\n\n"));
+			if (audited.size > 0) auditedByCommand.set(command, audited);
 
 			for (const raw of command.split(SEGMENT_SPLIT)) {
 				const segment = raw.trim().replace(ENV_PREFIX, "");
@@ -520,8 +543,12 @@ export default function (pi: ExtensionAPI) {
 			if (event.toolName !== "bash") return;
 			const command = (event.input as { command?: string })?.command ?? "";
 			const cwd = (ctx as { cwd?: string })?.cwd ?? process.cwd();
+			// 只对前置审计真正拍过快照的目录做后置比对（节流跳过的目录两边都不拍）
+			const pending = auditedByCommand.get(command) ?? new Set<string>();
+			auditedByCommand.delete(command);
 			const warnings: string[] = [];
 			for (const dir of dirsOf(command, cwd)) {
+				if (!pending.has(dir)) continue;
 				try {
 					const warning = observe(dir);
 					if (warning) warnings.push(warning);
