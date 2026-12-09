@@ -32,6 +32,9 @@
  * dirty / unpublished 两类**不跟着收窄**：它们确实是当前会话 Leader 角色的职责——
  * agentLeader 报自身 Agent 项目 + 名下全部子项目，subLeader 报自身项目，Worker 不报
  * （2026-11-25 随角色重定义收窄：项目级收尾不是 Worker 的职责）。
+ *
+ * 2026-12-09 性能优化：只有本轮真正动过仓库（bash 含 git / write / edit 落在仓库内）才跑巡检，
+ * 否则最多每 10 分钟兜底一次——原先纯问答轮也要 0.8s 跑 Python 巡检。
  */
 
 import { execFileSync } from "node:child_process";
@@ -49,6 +52,8 @@ const COMMIT_STATE = join(AGENT_DIR, "state", "commit-mode.json");
 const OUTBOX_REQUEST_EVENT = "intercom:outbox-request";
 const OUTBOX_RESULT_EVENT = "intercom:outbox-result";
 const OUTBOX_TIMEOUT_MS = 15_000;
+/** 没有仓库活动的轮次跳过巡检；但最多隔 10 分钟兜底跑一次（防外部改动漏报）。 */
+const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
 type Dirty = { repo: string; changes: number; path: string };
 type Worktree = {
@@ -67,6 +72,9 @@ let nudged = "";
 let nudgedStale = "";
 // 残留 worktree 提醒的去重签名
 let nudgedWorktree = "";
+// 本轮是否动过仓库 / 上次巡检时间：决定 agent_settled 要不要跑 Python 巡检
+let repoActivity = false;
+let lastCheckedAt = 0;
 // 会话启动时各仓库 worktree 路径基线：null = 还没拍到（此时不做「本轮新出现」判定）
 let baseline: Set<string> | null = null;
 
@@ -85,6 +93,26 @@ function norm(raw: string): string {
 		// 路径不存在：保留绝对路径
 	}
 	return real.replace(/\/+$/, "") || "/";
+}
+
+/** write / edit 的目标是否落在某个 git 仓库里（目录不存在时向上找最近祖先）。 */
+function pathInRepo(path: string): boolean {
+	let dir = dirname(path);
+	for (let i = 0; i < 40; i += 1) {
+		if (existsSync(dir)) break;
+		const parent = dirname(dir);
+		if (parent === dir) return false;
+		dir = parent;
+	}
+	try {
+		execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], {
+			stdio: "ignore",
+			timeout: 3000,
+		});
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /** 只写一行日志（静默兜底 / 路由结果用）；失败不影响会话。 */
@@ -272,6 +300,27 @@ export default function (pi: ExtensionAPI) {
 		});
 	}
 
+	// 本轮是否碰过仓库：决定收尾巡检要不要跑（纯问答 / 只改共享区文件不跑）
+	pi.on("tool_call", async (event) => {
+		try {
+			if (event.toolName === "bash") {
+				const command = (event.input as { command?: string })?.command ?? "";
+				if (/\bgit\b|worktree-adopt\.py|pa-merge\.sh|pa-release\.sh|pa-worktree\.sh/.test(command)) {
+					repoActivity = true;
+				}
+				return;
+			}
+			if (event.toolName === "write" || event.toolName === "edit") {
+				const raw = (event.input as { path?: string })?.path ?? "";
+				if (!raw) return;
+				const path = resolve(raw.replace(/^~(?=\/|$)/, homedir()));
+				if (pathInRepo(path)) repoActivity = true;
+			}
+		} catch {
+			// 判定异常不影响会话
+		}
+	});
+
 	// 会话启动时拍 worktree 路径基线（纯 git，不查 gh）；拍不到就保持 null（不做新出现判定）
 	pi.on("session_start", async (_event, ctx) => {
 		try {
@@ -290,6 +339,11 @@ export default function (pi: ExtensionAPI) {
 	pi.on("agent_settled", async (_event, ctx) => {
 		try {
 			if (!existsSync(CHECKER)) return;
+			// 本轮没动过仓库就不巡检（Python 巡检 0.8s/轮）；每 10 分钟兜底一次
+			const now = Date.now();
+			if (!repoActivity && now - lastCheckedAt < CHECK_INTERVAL_MS) return;
+			repoActivity = false;
+			lastCheckedAt = now;
 
 			const out = execFileSync("python3", [CHECKER, "--cwd", ctx.cwd, "--json"], {
 				encoding: "utf8",

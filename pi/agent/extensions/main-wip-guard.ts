@@ -15,7 +15,8 @@
  *    - `bash` 的写动作（重定向 / `sed -i` / `cp` / `mv` / `tee` / `chmod` / `mkdir` / `rm` …）
  *      命中同样的路径 → 直接 block。
  *    只对**带 GitHub remote 的仓库**生效（临时 / 本地实验仓库不受影响），只对**主工作区**生效
- *    （linked worktree 就是干活的地方，一律放行）。
+ *    （linked worktree 就是干活的地方，一律放行）。写入目标**全部被 git 忽略**（`tmp/` 等）时
+ *    放行——它们不进仓库、不会把 main 弄脏；`rm` / `mv` 仍然拦（删除 / 移走不可逆）。
  *
  * 2. **自动搬运（agent_settled，2026-11-05 立，2026-11-24 去掉冷却与次数上限）**：
  *    兜住「工具层没覆盖到的写」（脚本内部写盘、用户手动改、绕过守卫的旁路）。检查范围为
@@ -221,6 +222,31 @@ function isInside(root: string, target: string): boolean {
 	return target === root || target.startsWith(`${root.replace(/\/+$/, "")}/`);
 }
 
+/**
+ * 写入目标是否被 git 忽略（`git check-ignore` 默认不把已跟踪文件算成忽略）。
+ * `.git` 内部永远不放行（改的是仓库本身，不是仓库内容）。
+ */
+function isIgnored(root: string, abs: string): boolean {
+	if (!isInside(root, abs)) return false;
+	const rel = abs === root ? "" : abs.slice(root.length + 1);
+	if (!rel || rel === ".git" || rel.startsWith(".git/")) return false;
+	try {
+		execFileSync("git", ["-C", root, "check-ignore", "-q", "--", rel], {
+			stdio: "ignore",
+			timeout: 3000,
+		});
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** 命令里是否含删除 / 移动动词（这两种即使目标被忽略也不放行）。 */
+function hasDestructiveVerb(segment: string): boolean {
+	const tokens = (segment.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, ""));
+	return tokens.some((t) => t === "rm" || t === "mv");
+}
+
 /** 从一段 shell 命令里取出「写动作的目标路径」（重定向目标 + 写动词之后的参数）。 */
 function writeTargets(segment: string): string[] {
 	const tokens = (segment.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((t) => t.replace(/^["']|["']$/g, ""));
@@ -358,6 +384,8 @@ export default function (pi: ExtensionAPI) {
 				const hit = protectedMainAt(parent);
 				if (!hit) return;
 				if (allowWindowOpen()) return;
+				// 被 git 忽略的目标（tmp/ 等）不进仓库、不会弄脏 main
+				if (isIgnored(hit.root, path)) return;
 				return { block: true, reason: DENY(hit.root, hit.branch, `\`${raw}\``) };
 			}
 
@@ -412,6 +440,21 @@ export default function (pi: ExtensionAPI) {
 					// 相对路径（或是 cd 后的隐式目标）按「落在受保护仓库里」处理
 					const implicit = targets.every((t) => !t.startsWith("/") && !t.startsWith("~") && !t.startsWith("$"));
 					if (!inside && !implicit) continue;
+					// 落在仓库内、且全部被 git 忽略的目标（tmp/ 等）不弄脏 main；rm / mv 仍拦
+					if (!hasDestructiveVerb(segment)) {
+						const inRoot = targets
+							.map((target) => {
+								const abs = target.startsWith("/") || target.startsWith("~") || target.startsWith("$")
+									? normalize(target.replace(/^\$\{?HOME\}?/, HOME).replace(/^~/, HOME))
+									: resolve(base, target);
+								return abs;
+							})
+							.filter((abs) => isInside(hit.root, abs));
+						if (inRoot.length > 0 && inRoot.every((abs) => isIgnored(hit.root, abs))) {
+							dbg(`ALLOW ignored targets root=${hit.root} targets=${targets.join(",")}`);
+							continue;
+						}
+					}
 					dbg(`BLOCK bash root=${hit.root} targets=${targets.join(",")}`);
 					return { block: true, reason: DENY(hit.root, hit.branch, `\`${segment.slice(0, 120)}\``) };
 				}
