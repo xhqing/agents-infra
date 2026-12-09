@@ -1,0 +1,56 @@
+# 会话协作（细则）
+
+> 本文件是全局 `~/.pi/agent/AGENTS.md` 的按需细则：agent_call、Leader / Worker、跨会话委派、会话收尾检查。
+> 触发条件与红线留在 AGENTS.md；执行对应操作时读本文件。工具强制常驻，不因细则移出而放松。
+
+### 会话收尾检查：负责的子项目仓库必须干净（2026-10-09 用户立）
+
+每个 Agent 会话**结束任务之前**（向用户交付 / 收尾汇报之前），必须检查**自己负责的全部子项目仓库**是否干净；**不干净的全部要处理干净**才能收尾——不是只报告，也不是留给「下次自然提交」。
+
+- **干净口径**：`git status --porcelain` 无输出（无未提交 / 未暂存改动、无未跟踪文件）；与远端无落后的未拉取分叉；本地领先的提交该推就推（经各仓库自己的 PR + CI 流程）。
+- **检查范围**：该 Agent 负责的子项目清单——各 Agent 项目 `AGENTS.md` 的「子项目清单」节与全局 `~/.pi/agent/docs/agents-registry.md` 的「子项目映射」表（两者须一致）；**以及本次会话在项目里创建的 worktree**（`git -C <主工作区> worktree list` 查，用 `git -C <worktree 绝对路径> status --porcelain` 逐个核验——worktree 的工作区与暂存区跟主工作区完全独立，只看主工作区的 status 会漏掉未提交内容）。
+- **worktree 怎么提交（2026-11-04 用户立）**：任务在 worktree 里做的，按仓库流程走 `/add` → `/commit`，**全部 git 命令带 `git -C <worktree 绝对路径>`**（不能 `cd`，也不看主工作区的 status / 暂存区）；本地 main 的对齐与发版在主工作区执行（详见 add / commit skill 的「worktree 场景」节）。worktree 分支属「非 main 分支」，自动触发照常生效。
+- **处理方式**：按该仓库自己的流程处理——`/add` 预检 → `/commit`（该链条该 bump / 发版就照常走）；多仓库逐个处理；查不到、拿不准是不是在途 WIP 的，向用户说明后再动。**被 add-mode 或 commit-mode 暂停的仓库不适用本条**（任一暂停即跳过）：用户特意暂停了自动提交（多半在看 diff），保持原样、不催不提交，收尾时如实说明「这几个仓库被 add-mode / commit-mode 暂停，改动保留未提交」即可。
+- **为什么**：零散改动会长期烂在各个工作区里（一次实测：22 个子项目仓库有 16 个不干净）。
+- **顺带跑一次私有内容巡检**：`python3 ~/.pi/agent/patch/private-links/private-links.py check`（0 问题才算收尾干净；软链接断了 / 被替换成实体 / 新增了没登记的忽略文件都会报）。
+- **工具强制**：pi 端扩展 `~/.pi/agent/extensions/settle-repo-check.ts`（`agent_settled` 钩子自动巡检本会话所在 Agent 项目的子项目仓库：发现不干净时通知用户，并就同一批不干净仓库向会话注入一次提醒促其处理；**只在本轮动过仓库（bash 含 git / write / edit 落在仓库内）时跑，无仓库活动最多每 10 分钟兜底一次**，2026-12-09 性能优化；底层调用 `~/.pi/agent/patch/settle-repo-check/settle-repo-check.py`）。
+- **巡检提醒必须发给「相关会话」，不能无差别发给当前会话（2026-11-12 用户立，工具强制）**：残留 worktree、漏发版这类「不属于本轮任务」的提醒，发给恰好收尾的会话只会打断无关工作（实测：Gatsby 会话被报了两条 Kit 移交前建的 blog worktree）。**路由规则**：① worktree 的所有权由 `state/worktrees.jsonl`（append-only）记录——`worktree-name-guard.ts` 在放行 `git worktree add` / `move` 时写一条 `{ts, sessionId, cwd, repo, path, branch, source}`，`worktree-adopt.py` 建完 worktree 也写一条；② 巡检按路径反查最后一条记录，记录里的会话还**在线就经 pi-intercom 直接发给它**（记录里是本会话才 notify 本会话）；③ 记录不可用时找 cwd 恰好是该 worktree 目录的活跃会话；④ 都找不到 → **只写 `state/settle-repo-check.log`，不发 notify、不 triggerTurn、不写进会话消息**（agent_settled 每轮都跑，这条路再发消息等于换个方式继续打扰）；⑤ `session_start` 拍一份 worktree 路径基线，无所有权记录且会话开始前就存在的一律归入④的静默，不把历史包袱压给新会话。**不跟着收窄的两类**：dirty / unpublished 按本会话角色的管辖范围全量报——agentLeader 报自身项目 + 名下全部子项目，subLeader 报自身项目，Worker 不报（2026-11-25 随角色重定义收窄：项目级收尾不是 Worker 的职责）。
+- **边界**：只查「自己负责的」子项目仓库，不越界去动别人的仓库；临时产物仍放各自项目 `tmp/`（已忽略、不算不干净）；**开发流程中刻意留在工作区的在途改动**（如 dev-workflow 先行的测试产物）不适用本条——本条管的是「任务结束时点」的收尾状态，不是干活过程中的中间态。
+
+### 会话间协作（agent-call：跨会话联系其他 agent）
+
+需要其他 agent（另一条 pi 会话）配合时，用 `agent_call` 工具直接联系对方，不要人工传话、不要让用户中转。要点：
+
+- **Leader / Worker 的定义（2026-11-25 用户重新定义，**全队所有 Agent 的默认跑法**，取代 2026-11-12 版）**：角色只看两件事——**cwd 所在的项目** 与 **当前是不是停在 main 分支**（`main` / `master`）。主工作区被切到非 main 分支时同样按 Worker 算：角色看当前分支，不看目录是不是主工作区。
+  - **agentLeader = Agent 项目主工作区的 main 分支**：权限最大——在全团队规则允许范围内，管理**自身 Agent 项目 + 它负责的全部子项目**：两者的 main（同一套 ff 同步纪律）、全部分支与 worktree，以及建树、派单、合并 PR、发版、收尾。
+  - **subLeader = 子项目主工作区的 main 分支**：只管**自身项目**——local main 的 ff 同步、从自身 main 拷出任务 worktree（含建 / 删）、把任务派给 Worker、按全局工作流合并自身项目的 PR、发自身项目的版、回收自己的 Worker。对上级 Agent 项目与 sibling 子项目**只读**。
+  - **Worker = 其它一切**：cwd 落在**任何项目的非 main 分支 worktree**（含 Agent 项目的 worktree）即为 Worker（未登记目录 / 家目录里的会话也算 Worker，但没有项目身份，只能写共享区）；只干**当前 worktree** 里的具体活（读代码、改代码、跑测试、`/add` → `/commit` → push 自己的分支 + PR），干完向派它的 Leader 汇报；**不碰 local main、不建删 worktree、不合并 PR、不发版、不写当前 worktree 以外的任何项目**。
+  - **权限蕴含关系**：agentLeader ⊃ 名下每个子项目的 subLeader ⊃ 该项目的 Worker。agentLeader 可以直接在子项目 worktree 里做事（dev-workflow 的「Leader 出测试」即如此），也可以把子项目任务派给 subLeader / Worker；subLeader 要改上级 Agent 项目或 sibling 子项目时，走 `agent_call` 求其 Leader、或在对方仓库建 Issue，不自己上手。
+  - **local main 只有一种改法**：任何 Leader 改自己 local main 都只能 `git fetch` + `git merge --ff-only`（在主工作区执行）；不产生 main 提交、不直推 / 不强推、不 reset / rebase / cherry-pick。远程 main 一律走全局开发工作流（分支 → push → PR → CI auto-merge → 本地快进）。
+  - **任务从 main 拷出**：Leader 做任务一律先 `git worktree add ../<仓库名>-<事项> -b <分支>` 从最新 main 拷出任务专项 worktree，任务只在该 worktree 里做；派单时把该 worktree 的绝对路径作为 `dir`。subLeader 的任务同样从**自身 main** 拷出，不借用上级或 sibling 项目的 worktree。
+  - **无主项目禁止入队**：团队内不存在没有 Agent 负责的非 Agent 项目；新增非 Agent 项目必须先登记为某个 Agent 项目的子项目（`docs/agents-registry.md` 映射表 + Agent 项目 `AGENTS.md`），否则不得入队。
+  - **命名**：agentLeader 与 Agent 项目的 Worker 用 `<Agent 名>`（多会话用 session-id 区分）；subLeader 与子项目的 Worker 用 `<Agent 名>-<子项目>`（如 `Atlas-cmux`，同一子项目多个会话用 session-id 区分）。
+  - **生命周期**：Worker 干完即清（派它的 Leader 负责 `tmux kill-session -t pi-<名字>`）；subLeader 由 agentLeader 或用户按需启动 / 关闭。
+  - **汇报链路**：Worker → 派它的 Leader（subLeader 或 agentLeader）；**agentLeader 与 subLeader 都可以直接向用户汇报**——用户找的是哪个 Leader，就由哪个 Leader 汇报，不强制经上级中转。Leader 消化核对后再汇报，不直接转发 Worker 原文。
+  - **简单任务不分发**：Leader 自己能做完的小修 / 一次性查询直接做；跨项目的修改仍交对应项目的 Leader / Worker，不越界。
+  - **项目级旧表述**：各项目 `AGENTS.md` 里若还写 2026-11-12 版口径（「Agent 项目任何 worktree 都是 Leader / 子项目任何 worktree 都是 Worker」），以本节为准；接触该项目时顺手改。
+  - **术语口径**：其它文档 / skill 里未加限定的「Leader」指该项目的负责 Leader（Agent 项目 = agentLeader，子项目 = subLeader），不再特指「Agent 项目会话」；「Worker」一律按本节定义（当前 worktree 的会话）。
+- **自动唤醒**：`agent_call` 会先检查目标会话是否在线；**不在线时用 `dir` 参数自动启动对方会话**，等它注册后再发消息。因此调用时尽量带上 `dir`。`dir` 允许四类：Agent 项目根（main → agentLeader）/ Agent 项目的 git worktree（Worker）/ 已登记子项目根（main → subLeader）/ 子项目的 git worktree（Worker）——按 `~/.pi/agent/docs/agents-registry.md` 校验、按目标目录当前分支判角色，其它目录会被拒绝。
+- **两种模式**：只需要对方知晓用 `mode: "send"`（以本会话身份发送、立即返回）；需要对方答复才能继续干活用 `mode: "ask"`（阻塞等待回复，默认超时 2 分钟，可用 `timeout_ms` 调整）。只想提前把对方会话拉起来，用 `agent_wake`。
+- **消息自带背景**：对方看不到本会话的上下文与对话历史，消息里要把背景、目标、期望对方做什么写完整。
+- **联系不上不硬等**：`ask` 超时或唤醒失败时，如实向用户报告「暂时联系不上 XX」，不无限重试、不静默卡住；可改用 `send` 留言、或等对方上线后再联系。
+- **会话命名约定**：启动 pi 会话统一用 `pi -n <agent名字>`（名字与 `~/.pi/agent/docs/agents-registry.md` 的注册表一致，即人格名）；**同一个 Agent 允许同时开多个会话、共用同一个名字**（一个人同时办几件事是合理的：Agent 项目主工作区开 agentLeader、Agent 项目 worktree 开 Worker、子项目主工作区开 subLeader、子项目 worktree 开 Worker）——此时「**人格名 + session-id**」才能唯一确定一个会话：`intercom list` 会列出每个会话的 session-id（短前缀即可唯一定位），`intercom` 与 `agent_call` 都支持按名字（全名）或 session-id（或其短前缀）指定目标。已在运行的会话可用 `/alias <名字>` 补设。**subLeader 与子项目的 Worker 会话用 `<Agent 名>-<子项目>` 命名**（如 `Atlas-cmux`），Agent 项目的 agentLeader / Worker 用 `<Agent 名>`；同名多会话用 session-id 区分。
+- **全局规则改动涉及多个项目内部文件时，按项目归属逐个 `agent_call` 对应 agent 完成各自的改动（2026-11-25 用户立）**：全局规则（角色定义、工作流、模板、约定）一变，全团队多个 Agent 项目与其子项目的 `AGENTS.md` / `.pi/APPEND_SYSTEM.md` 往往要同批更新。**不要只改全局、把项目级遗留挂起，也不要跨项目直接改别人的文件**——按项目归属拆开：本会话自己的项目自己做；其它项目逐个 `agent_call` 到对方的 Agent 项目根（agentLeader），消息里写明「哪些文件、哪段旧口径、新口径是什么、改完走各自项目工作流（worktree → /add → /commit → PR → 合并 → 对齐 local main）」。派单前先用「子项目映射」表列出每个 Agent 名下的项目，避免漏项；对方完成后只核对结果、不转述过程。
+- **常设授权：其它 agent 仓库有待提交内容 → 自动委派（2026-10-04 用户立）**：检查到或得知任何 agent 项目的仓库有该提交却未提交的内容（工作区脏、暂存区有未提交内容等），**直接 `agent_call` 对方、由它用自己的 `/add` → `/commit` 流程处理**，不要拿这个问题去问用户——用户原话「每次检查到或者得知其它 Agent 的仓库有需要 commit 的内容就自动 call 这个 agent 使用 /add skill 或 /commit skill 处理一下，不要每次都问我」。授权边界：只允许「委派对方按它自己的 skill 流程提交」，**不得由本会话替对方仓库执行 git 写操作**；对方的 `/add` 预检、敏感扫描、cache 检测、发版链等安全阀照常生效；对方 /add 预检出现「需人工过目 / 不建议入库」时照旧停在 add 阶段、由对方报告用户。
+- **后台会话用完即清、不活跃即清（2026-10-04 用户立）**：用户**看不到 tmux 后台会话**，「后台会话对他而言等于不存在」——所以不要让它长期挂着。
+  - **用完就清**：`agent_call` / `agent_wake` 拉起的会话，使命完成后**主动关闭**（`tmux kill-session -t <会话名>`），不留常驻隐形进程；下次需要时 `agent_call` 会自动重新唤醒（代价只是一次启动）。
+  - **不活跃就清**：空闲 ≥ 30 分钟、且无人在看的后台会话直接清掉。「无人在看」= `tmux list-panes -a -F "#{session_attached}"` 为 0、且 `tmux list-clients` 为空；「空闲」= 该会话的记录文件 `~/.pi/agent/sessions/<cwd-slug>/<时间戳>_<会话ID>.jsonl` 的 mtime 距今 ≥ 30 分钟（记录文件的 slug = cwd 去掉首尾斜杠后 `/` 换 `-`、首尾各加 `--`）。
+  - **不能自作主张清的**：用户自己终端里的 pi 进程（`ps -o tty=` 显示真实 tty、不在 tmux 里）；记录文件 30 分钟内有更新（正在干活）；处于活跃工作流里等反馈（先问用户一句再动）。
+  - **用户终端里的会话（前台）一律不许用命令关闭（2026-10-04 用户立）**：用户终端窗口里的 pi 会话他能看见、由他本人操作——禁止用 `kill` / `pkill` / `killall` 直接杀 pi 进程，也禁止 `tmux kill-server`（会把用户的 tmux 会话一起端掉）与 `tmux kill-session` 指向非 `pi-` 名字的会话；关闭后台会话只能用 `tmux kill-session -t <pi-名字>`。已配套工具强制：pi 端 `session-guard.ts`（无标记一律 deny）。
+    - **说明（2026-10-29 用户澄清）**：「只允许杀 `pi-` 前缀的会话」是**实现判据**（当时为了把这条写成代码判断而加的工具层概括），**不是用户原话**；用户的本意是「别动我在终端里开着的会话」。
+    - **配套源头规范（2026-10-29 立）**：既然判据靠前缀，**agent 自己创建的 tmux 会话一律用 `pi-` 前缀命名**（如 `pi-build`、`pi-test-et`）。这样「`pi-` 前缀 = agent 建的、其它 = 用户建的」才成立：agent 能清理自己建的东西，又不会误伤用户。反过来，agent 若忘了加前缀（如 2026-10-29 建了 `mmt-et4`），该会话就会被当作「用户的」保护起来、自己也清不掉。
+  - **清扫方式（2026-10-04 用户定：不挂系统定时器）**：改成「**agent 干完活收尾时顺手跑一次**」——已工具化为 pi 端扩展 `session-sweep.ts`（`agent_settled` 钩子自动巡视）：空闲 **≥ 6 小时**的明显僵尸自动清掉；**30 分钟 – 6 小时**的只列清单提示、**不自动杀**（很可能是刚用完或在等工作流反馈，误杀代价大）。要停就删/禁该扩展。
+  - **脚本安全阀（2026-10-04 用鲜血换来）**：`session-sweep.py --kill` 在「`--idle-min < 10`」或「候选 > 3 个」时**拒绝执行**，除非显式 `--force`。背景：当日为测 kill 路径跑了 `--idle-min 0 --kill --kill-unknown`，把无客户端附着的会话（含正在跑提交流程的、在等工作流反馈的）一并清掉——要批量清先干跑看清单，再带 `--force`。
+  - **工具化**：`~/.pi/agent/patch/session-sweep/session-sweep.py`（默认干跑、`--kill` 才真删）可做定期巡视；查列表 `tmux list-sessions -F "#{session_name}" | grep '^pi-'`。
+- **等待回复 / 后台任务运行期间由 `~/.pi/agent/extensions/agent-wait-banner.ts` 在 footer 用红色字体显示 `background tasks still running, please wait`**：还有未完活动（send 待回信 / ask 阻塞中 / 后台任务运行中）且会话静止时显示，活动结束即撤。send 类委派在消息里写明「无需回复」即不点亮，另有 **15 分钟上限**兜底（`PI_WAIT_BANNER_TTL_MS` 可调）。**没有该机制的场景**（如扩展被关）由 agent 在阶段性汇报首行手写同一句、用 `\x1b[1;31m…\x1b[0m` 包裹；确认全部回复到齐的汇报才不带，拿不准就带。
+  - **为什么**：阶段性汇报写得太像总结报告，用户不细看会以为任务全部完成（曾因此在等回执期间差点关掉会话）。
