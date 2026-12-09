@@ -140,7 +140,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - **只补不删**：不改动用户已有的 LOGO/徽章/正文（**语言基调修正除外**：把 `README.md` 里「本该用英文却写成中文」的正文改为英文是允许的，特殊场景的中文保留不动）。README 双语 + LOGO + 徽章 + 版权署名段全齐 → 写 `<!-- commit-skill: readme-standard = ok -->` + 日期行。
 
    **9b. LICENSE.md**（标记 `license`）：根目录**只保留 `LICENSE.md`**，不与其它格式 license 文件重复。
-   - 无 `LICENSE.md` → 创建。**先按全局 `~/.pi/agent/AGENTS.md`「项目许可证与版权声明」节判定**：① **fork / copy 项目**（有上游仓库来历）→ 按「许可证继承」表定——上游与 MIT / CC BY 4.0 兼容则用 MIT / CC BY 4.0，**不兼容则原样继承上游许可证**（GPL 系就整份 GPL 全文，不降级、不替换、不询问）；② 自研项目 → 软件项目（含 agent 项目）用标准 MIT 全文，非软件项目（书籍 / 文章等以阅读为目的的文字）用 CC BY 4.0（官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文原样收录、**一字不加**——加了版权行或说明，GitHub 会识别成「Other」；版权声明行与许可要点写进两版 README 的版权段，见全局规则「两种许可证的文件怎么写」）；③ 既不是 fork、又无法判断软件 / 非软件时，暂停并向用户确认。版权声明行一律写 `Copyright (c) <年份> xhqing and contributors`；**fork 项目必须保留上游版权行，我们的行追加在它下面**（不替换）。已存在 `LICENSE.md` 的版权人写法统一由 9g 处理。
+   - 无 `LICENSE.md` → 创建。**先按 `~/.pi/agent/docs/operations/license.md`「项目许可证与版权声明」节判定**：① **fork / copy 项目**（有上游仓库来历）→ 按「许可证继承」表定——上游与 MIT / CC BY 4.0 兼容则用 MIT / CC BY 4.0，**不兼容则原样继承上游许可证**（GPL 系就整份 GPL 全文，不降级、不替换、不询问）；② 自研项目 → 软件项目（含 agent 项目）用标准 MIT 全文，非软件项目（书籍 / 文章等以阅读为目的的文字）用 CC BY 4.0（官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文原样收录、**一字不加**——加了版权行或说明，GitHub 会识别成「Other」；版权声明行与许可要点写进两版 README 的版权段，见全局规则「两种许可证的文件怎么写」）；③ 既不是 fork、又无法判断软件 / 非软件时，暂停并向用户确认。版权声明行一律写 `Copyright (c) <年份> xhqing and contributors`；**fork 项目必须保留上游版权行，我们的行追加在它下面**（不替换）。已存在 `LICENSE.md` 的版权人写法统一由 9g 处理。
    - 创建后、或 `LICENSE.md` 已存在时，若根目录还有其它格式 license 文件（`LICENSE`、`LICENSE.txt` 等）→ **删除冗余**，只留 `LICENSE.md`。
    - **已有 `LICENSE.md` 时也要校验类型是否与项目性质匹配（2026-11-11 增补，起因 blog 事故）**：跑 `python3 ~/.pi/agent/patch/license-check/license-check.py --repo <目标工作区>`——脚本按「谁消费它」判性质（软件 / 内容）并对照许可证，给出 `OK` / `MISMATCH` / `REVIEW`（fork 项目自动跳过，许可证随上游）。
      - **`MISMATCH`**（内容型项目挂 MIT，或软件项目挂 CC BY）→ **本次 `/commit` 不终止，但必须在本轮汇报里单列一条**：现为什么、按性质应为哪个、改法（`LICENSE.md` 换全文 + 徽章 + 版权段 + 两份 CONTRIBUTING + CHANGELOG + patch 版本发版，走一次修正 PR）。**许可证是法律性变更，不静默改、也不静默放过**——用户点头即按 blog 2026-11-11 那次的完整改动面执行。
@@ -176,7 +176,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - `.commit-cache.md`**不写 `automemory` 标记**（该标记在本约定下永久不出现）。
    - **边界**：若日后重新启用 AutoMemory，恢复本步检测逻辑即可（届时需同步恢复「例外④ AutoMemory 配置」与缓存段 `automemory` 标记示例）。
 
-   **9g. 版权人/署名引用名字统一**（标记 `attribution-name`）：README.md（英文版）、README_cn.md（中文版）、LICENSE.md 三份文件里，代表「本项目版权人 / 作者」身份的位置，统一写 `xhqing and contributors` 格式（口径见全局 `~/.pi/agent/AGENTS.md`「项目许可证与版权声明」节）。与 9a/9b 互补——9a 只在「缺段则补」、9b 只在「创建 LICENSE」时写入该格式，**已存在文件里的历史写法由本步主动改写**。
+   **9g. 版权人/署名引用名字统一**（标记 `attribution-name`）：README.md（英文版）、README_cn.md（中文版）、LICENSE.md 三份文件里，代表「本项目版权人 / 作者」身份的位置，统一写 `xhqing and contributors` 格式（口径见 `~/.pi/agent/docs/operations/license.md`）。与 9a/9b 互补——9a 只在「缺段则补」、9b 只在「创建 LICENSE」时写入该格式，**已存在文件里的历史写法由本步主动改写**。
    - **触发**：所有项目（凡有 README/LICENSE 的都扫，与 9a/9b 一致）。`xhqing` Profile 仓库仍走第 9 步开头的例外、整个跳过，9g 不例外。
    - **扫描对象**（三份文件，不存在的跳过）：`README.md`、`README_cn.md`、`LICENSE.md`。
    - **扫描位置**（仅两类，避免误伤正文）：
