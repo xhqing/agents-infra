@@ -3,7 +3,7 @@
  *
  * 规矩：**发版失败一律递进一个版本，失败的 tag 与 GitHub Release 原样保留**——
  * 不删 tag、不删 Release、不移动 tag（`git tag -f` / `git push --force`）、不同版本重试。
- * 文本规则在全局 `~/.pi/agent/AGENTS.md`「发版失败一律递进版本，失败历史原样保留」节与
+ * 文本规则在全局 `~/.pi/agent/docs/workflows/release.md`「发版失败一律递进版本，失败历史原样保留」节与
  * `skills/release/SKILL.md`「构建失败怎么办」节。
  *
  * 为什么需要工具强制：改写 / 删除已发布 tag 是不可逆操作，会让他人手里的引用、缓存的发布

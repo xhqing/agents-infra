@@ -43,7 +43,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 
 ## 执行流程
 
-**开闸（2026-11-11 用户立，先于一切步骤）**：`python3 ~/.pi/agent/patch/commit-gate/gate.py begin`。裸 `git commit` 已被 `extensions/git-commit-guard.ts` 硬拦——它放行前要求 `state/commit-gate.json` 这张闸门开着，闸门只由本流程打开。所以**每一步 git commit 之前先确认闸门是开的**（默认 30 分钟；跨过 30 分钟的流程重新 `begin` 一次即可）。规则出处与「为什么禁止裸 commit」见全局 `~/.pi/agent/AGENTS.md`「提交必须走 commit skill」节。
+**开闸（2026-11-11 用户立，先于一切步骤）**：`python3 ~/.pi/agent/patch/commit-gate/gate.py begin`。裸 `git commit` 已被 `extensions/git-commit-guard.ts` 硬拦——它放行前要求 `state/commit-gate.json` 这张闸门开着，闸门只由本流程打开。所以**每一步 git commit 之前先确认闸门是开的**（默认 30 分钟；跨过 30 分钟的流程重新 `begin` 一次即可）。规则出处与「为什么禁止裸 commit」见 `~/.pi/agent/docs/workflows/release.md`「提交必须走 commit skill」节。
 
 **关闸（流程结束时必做）**：本次流程无论**成功、失败、命中敏感扫描 / cache 检测而终止、还是用户中断**，都要 `python3 ~/.pi/agent/patch/commit-gate/gate.py end`——不关等于留一个 30 分钟的裸 commit 窗口。正常路径在最后一步汇报之前关。
 
@@ -218,7 +218,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - **不写缓存标记**：版本滞后状态随每次提交 / 每次发版动态变化，**每次 `/commit` 都要重新查**，故 `.commit-cache.md`**不写 `version-staleness` 标记**、永不跳过本步。
    - **例外**：当前仓库根目录名为 `xhqing`（Profile 仓库）→ 随第 9 步开头例外整个跳过，9j 不例外。
 
-   **9k. 版本号一致性检测与同步**（不写缓存标记、每次 `/commit` 必查）：检测 `VERSION` 与项目里各处版本号是否**横向一致**——`VERSION` 是唯一权威源（对齐全局 `~/.pi/agent/AGENTS.md`「版本信息一致性」规则），其余涉及版本号的文件若与 `VERSION` 不一致，则**以 `VERSION` 为准自动同步**（不动 `VERSION` 自身）。与 9j 互补：9j 管纵向（`VERSION` 是否落后于已发布进度、必要时向上 bump 并同步各文件），本步管横向（`VERSION` 与各文件版本号是否对齐、以 `VERSION` 为准补齐）；两者都在 push 之后、都不阻塞、都不写缓存标记、都每次必查。**本步排在 9j 之后**：若 9j 已 bump `VERSION` 并同步各文件，则本步复查时各处应已一致、无需再改；若 9j 未触发（`VERSION` 未滞后），但某文件版本号偏离了 `VERSION`（典型如手动改了 `VERSION` 但 `package.json` / `CHANGELOG` 未跟上），则由本步补齐。
+   **9k. 版本号一致性检测与同步**（不写缓存标记、每次 `/commit` 必查）：检测 `VERSION` 与项目里各处版本号是否**横向一致**——`VERSION` 是唯一权威源（对齐全局 `~/.pi/agent/docs/workflows/release.md`「版本信息一致性」规则），其余涉及版本号的文件若与 `VERSION` 不一致，则**以 `VERSION` 为准自动同步**（不动 `VERSION` 自身）。与 9j 互补：9j 管纵向（`VERSION` 是否落后于已发布进度、必要时向上 bump 并同步各文件），本步管横向（`VERSION` 与各文件版本号是否对齐、以 `VERSION` 为准补齐）；两者都在 push 之后、都不阻塞、都不写缓存标记、都每次必查。**本步排在 9j 之后**：若 9j 已 bump `VERSION` 并同步各文件，则本步复查时各处应已一致、无需再改；若 9j 未触发（`VERSION` 未滞后），但某文件版本号偏离了 `VERSION`（典型如手动改了 `VERSION` 但 `package.json` / `CHANGELOG` 未跟上），则由本步补齐。
    - **触发 / 前置**：项目根有 `VERSION` 文件（本步只比对本地文件，**不要求** `origin` / `gh` / push 成功——push 失败也照常检测）。无 `VERSION` → 跳过、不记录、不同步。`xhqing` Profile 仓库随第 9 步开头例外整个跳过。
    - **检测逻辑**：
      1. 读 `VERSION` 取**基准版本号**（trim 首尾空白/换行），如 `2.1.1`。
