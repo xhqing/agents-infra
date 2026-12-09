@@ -54,53 +54,13 @@
 
 ## Git 写操作必须先征得同意
 
-- **未经用户明确同意，禁止执行任何会改动仓库的 git 命令**：`git add`、`git commit`、`git push`、`git rm`、`git mv`、`git reset`、`git revert`、`git rebase`、`git merge`、`git cherry-pick`、`git tag` 等。**每次执行前必须先列出：具体命令 + 影响的仓库 + 改动摘要，等用户点头再执行**——即便用户给了「开源到 GitHub」「提交一下」之类大方向指令也不能据此直接动手；授权不跨次复用，每次都重新确认。
-- **不受限**：只读操作（`git status` / `git diff` / `git log` / `git show` / `git branch` / `git remote -v` 等）无需询问。
-- **例外：用户主动触发的 `/commit`、`/bump`、`/release`、以及 `/add` 预检完全干净后的自动衔接即明确授权**，直接执行完整流程、无需再列命令确认（再问是多余的反 confirm）——`/commit` = 当次 `git commit` + `git push`（不执行 `git add`，只提交用户已自行 git add 暂存的内容；在非 main 分支上 push 后顺手建 PR——**remote main 的直推可用性视仓库实际保护状态而定、不全局默认锁定**：已开保护的仓库走 PR + CI 合并、未开的可直推 main（技能自动分流），现状与操作见 `~/.pi/agent/docs/repo-branch-protection.md`，详见 commit skill）；`/add` = 预检两段扫描（可疑内容块留工作区）+ 干净文件入暂存区（2026-09-22 起，见 add skill；触发来源含用户输入与 bump skill 改完版本号文件后的自动衔接——2026-10-02 起），**预检完全干净时授权自动延伸**：预检结果「至少 1 个文件加入暂存区 + 需人工过目 0 个 + 不建议入库 0 个」→ 直接衔接 commit skill 完整流程（`git commit` + `git push`，2026-10-01 用户立，减少二次介入；其第 10 步检测到未 bump 时会自动走 `/bump` → `/add` → `/commit` → `/release` 发版链，2026-10-02 起（2026-11-25 起：自最新 tag 以来 main 上有 fix / feat 前缀的提交就触发，不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 与纯文档 / chore 类不发版；工具强制 `release-on-fix-feat.ts`，不许询问用户）；有需人工过目 / 不建议入库的文件时停在 add 阶段、不衔接）；`/bump` = 当次版本号 bump 改动 + **自动衔接 `/add` → `/commit` → `/release` 整条发版链**（2026-10-02 起；用户主动输入 `/bump` 或 commit skill 第 10 步自动衔接即预授权整条链，链条各环节安全阀——add 的人工过目清单、commit 的敏感扫描 / cache 检测、release 的异常暂停——照常生效）；`/release` = 当次 `git tag -a` + 推 tag + `gh release create` + **构建并上传构建产物**（**产物按项目声明为准**：项目规则 / 技能 / cache 明确声明要产物才构建上传，未声明则默认不带产物、不询问，也不因历史 assets 暂停——2026-10-04 立；构建需绕过工具限制时直接用打包工艺解决——临时中转 README、补 `--baseContentUrl` 等，不因「要不要产物」打断流程；tag 已存在、Release 已存在、工作区脏、CHANGELOG 缺条目等异常安全阀仍暂停询问）；**触发来源两种**（2026-10-02 修订；2026-11-25 修订自动来源门禁）：用户主动输入，或 **commit skill 流程末尾（第 10 步）的自动衔接**——`/commit` 完整成功且满足「在 main 与远端同步 + 工作区 / 暂存区干净 + 自最新 tag 有新提交**且含 fix / feat 前缀的提交（2026-11-25 用户立：「有 fix 就要发版」——不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 不算，纯文档 / chore 类不发版、不 bump；由 `release-on-fix-feat.ts` 巡检强制，不许询问用户）**」时：版本就绪 → 自动进入发版流程；未就绪 → 自动先走 `/bump` → `/add` → `/commit` 链条补齐版本（不提示、不询问——用户 2026-10-02「不要提示我 bump」），就绪后自动发版；该自动衔接属用户立规时的预授权链路、无需二次确认，详见 commit skill 第 10 步。逐次确认规则针对的是 AI 自主发起的 git 写操作，不适用于用户主动触发的这些 skill。
-- **常设授权：其它 agent 仓库有待提交内容 → 自动委派，不必询问用户（2026-10-04 用户立）**：凡「检查到或得知」某个 agent 项目的仓库有该提交却未提交的内容，**直接 `agent_call` 那个 agent、让它用自己的 `/add` → `/commit` 流程处理**，不要拿这个问题去问用户。详见「工作规则 · 会话间协作」节。
-- **常设授权：工作区 / 暂存区有待提交内容 → 直接提交，不必再问（2026-10-04 用户立；2026-11-03 加分支限制）**：用户明确「**下次工作区或暂存区有待提交的内容就直接触发 /add 或者 /commit 提交，不用问我**」。即：凡发现有待提交内容（工作区有改动、或暂存区有未提交内容），**直接按 add skill / commit skill 流程执行**，不再逐次征得同意；**授权的是流程、不是跳过检查**——skill 自身的全部安全阀（gitleaks + AI 语义预检、敏感内容扫描、cache 检测、需人工过目即停在 add 阶段、发版异常暂停等）照常生效。
-  - **⚠️ 仅限非 main 分支**：**local main 只剩两个职责——① 生成 worktree、② 被 remote main 快进同步**，它不承载任何写操作。所以在 main 分支上**不直接触发 add / commit**（工具强制：`git-main-guard.ts` 已拦截 main 上的 `git add` / `git commit` / `reset` / `rebase` / `cherry-pick` / `revert` / `am` / `checkout -B main` / `branch -f main` / `update-ref refs/heads/main` / 非快进 `pull`）。
-    - **main 工作区一出现改动就自动搬运（所有 Agent 遵循）**：直接跑 `python3 ~/.pi/agent/patch/worktree-adopt/worktree-adopt.py --repo <主工作区>`——脚本自动建 worktree + 功能分支、逐路径把改动复制过去，**复制后主工作区保留原样**（不再立即清理：PR 走完之前主工作区照常显示改动后的内容，避免「改动被搬走后短暂变回旧版本」的观感），校验一致后输出 `WORKTREE=` / `BRANCH=` / `HOLD=1`，交给 add / commit skill 在 worktree 上走完预检 → 提交 → PR。**PR 合并完成后回到主工作区跑 `worktree-adopt.py --finalize --repo <主工作区>`**：逐路径比对「主工作区内容」与 `origin/main`，全部一致（证明改动已进 main）才丢弃工作区改动并 `merge --ff-only`；一处不一致就停下报错、**绝不盲删**。**不询问、不汇报**，效果等于「原来在 main 上自动触发 /add 与 /commit」。旧行为（复制后立即清理）保留为 `--move`。工具强制：`main-wip-guard.ts` 两层——① **当场拦**：`write` / `edit` 工具与 bash 写动作（重定向、`sed -i`、`cp` / `mv` / `tee` / `chmod` / `mkdir` / `rm` 等）命中「停在 main 的主工作区」时直接 block；**写入目标全部被 git 忽略（`tmp/` 等）时放行**（2026-12-09 性能优化：这类内容不进仓库、不会弄脏 main；`rm` / `mv` 仍拦），否则提示改用 `worktree-adopt.py` 或先建 worktree（逃生门：bash 加 `# AI_AUTHORIZED_MAIN_WIP`，write / edit 用 `touch ~/.pi/agent/state/main-wip-allow` 开 10 分钟窗口）；② `agent_settled` 时对「cwd 仓库 + 本会话经 `git -C` 触及的仓库 + 本会话建过 worktree 的主仓库」发现「main + 有改动 + 暂存区空 + 两个模式开关都 auto」就自动给会话下发指令并触发新一轮（无冷却、无次数上限；同一处改动不重复催，改动变了或用户发新消息即重新催）。
-    - **文件正被用户打开时照常搬运，收尾只比内容**：搬运（adopt）只把改动**复制进新 worktree**、主工作区一个字节都不动，所以文件在 cmux 里开着不影响（旧行为保留为 `--strict-open`）。收尾（`--finalize`）先逐个比对「主工作区内容」与 `origin/main`，**全文逐字节一致才 restore**，所以还原后内容一个字节都不变、只有 mtime 变（编辑器可能提示「文件已在磁盘上更改」，重载后内容相同）；比对不一致就拒绝收尾、绝不盲删。
-    - 脚本拒绝执行时（暂存区有内容 / 冲突未解决 / add-mode 或 commit-mode 为 manual）就停下，不要绕过（暂存区红线、模式开关由用户控制）。
-    - 唯一例外是用户当轮明确授权在 main 上直接操作（命令末尾加 `# AI_AUTHORIZED_ADD_MAIN` / `# AI_AUTHORIZED_COMMIT_MAIN`）。
-- **自动 add 开关：add-mode（2026-10-31 用户立，工具强制）**：用户想先看**工作区相对暂存区**的改动（`git diff`）时，需要按项目暂停自动 add——否则 AI 一看到改动就放进暂存区、`git diff` 就空了。命令：`add-mode manual [路径]`（暂停自动 add）、`add-mode auto [路径]`（恢复）、`add-mode toggle`、`add-mode status [路径]`、`add-mode list`；用户可以在会话里直接说「把这个项目的 add 切成手动」，由 AI 执行（路径可显式指定，如 `add-mode manual ~/Developer/xxx`）。**暂停期间**：① AI 不主动走 `/add`、不执行 `git add`，改动原样留在工作区；② 只有用户当轮消息明确要求 add / 提交时才执行，且照常走 add skill 全流程与安全阀；③ 收尾巡检跳过该仓库。**粒度**：登记的是目录，该目录及其所有子目录（含子项目仓库）都生效；省略路径时默认取当前 git 仓库根。**main 分支恒为关闭、只能关闭（2026-11-04 用户立）**：目标目录停在 `main` / `master` 时，`add-mode status` 恒显示「已关闭（main 分支强制关闭）」，`add-mode auto` 在 main 上不生效（条目可被移除，但状态仍是关闭）——与 `git-main-guard` 在 main 上硬拦 `git add` 同一套口径；**只有非 main 分支 / worktree** 上才可能处于开启状态（新建 worktree 默认开启，除非其目录被某条 manual 条目覆盖）。**边界**：开关由用户决定，AI 不得自行切换。**工具强制**：`~/.pi/agent/extensions/add-mode-guard.ts`（系统提示注入 + 用户无要求时硬拦 `git add`），`redundant-ask-guard.ts` / `settle-repo-check.ts` 读状态联动；命令与说明在 `~/.pi/agent/patch/add-mode/`，状态文件 `~/.pi/agent/state/add-mode.json`。**输入框斜杠命令（用户入口）**：用户可直接在 pi 输入框敲 `/manual-add` / `/auto-add` / `/add-mode`（扩展注册的真命令，直接执行、不经模型）；这三个只是用户入口，**AI 不调用斜杠命令**（工具列表里没有），AI 侧改开关一律走 shell 命令 `add-mode ...`，且只有用户明确要求时才切。
-- **自动 commit 开关：commit-mode（2026-10-31 用户立，工具强制）**：用户想先看**暂存区相对 HEAD** 的改动（`git diff --cached`）或不想让 AI 自己提交时，按项目暂停自动 commit。命令：`commit-mode manual [路径]`（暂停自动 commit）、`commit-mode auto [路径]`（恢复）、`commit-mode toggle`、`commit-mode status [路径]`、`commit-mode list`；会话里说「把这个项目的 commit 切成手动」也可。**暂停期间**：① AI 不主动走 `/commit`、`/bump`、`/release`，不执行 `git commit`；② 即使 add skill 预检完全干净、准备自动衔接提交，也停下（只 add、不提交）；③ 只有用户当轮消息明确要求提交时才执行，且照常走 commit skill 全流程与安全阀；④ 收尾巡检跳过该仓库。**main 分支恒为关闭、只能关闭（2026-11-04 用户立）**：目标目录停在 `main` / `master` 时，`commit-mode status` 恒显示「已关闭（main 分支强制关闭）」，`commit-mode auto` 在 main 上不生效（条目可被移除，但状态仍是关闭）——与 `git-main-guard` 在 main 上硬拦 `git commit` 同一套口径；**只有非 main 分支 / worktree** 上才可能处于开启状态（新建 worktree 默认开启，除非其目录被某条 manual 条目覆盖）。粒度、边界同上。**工具强制**：`~/.pi/agent/extensions/commit-mode-guard.ts`（系统提示注入 + 用户无要求时硬拦 `git commit`），`redundant-ask-guard.ts` / `settle-repo-check.ts` 读状态联动；命令与说明在 `~/.pi/agent/patch/commit-mode/`，状态文件 `~/.pi/agent/state/commit-mode.json`。**输入框斜杠命令（用户入口）**：用户可直接在 pi 输入框敲 `/manual-commit` / `/auto-commit` / `/commit-mode`（扩展注册的真命令，直接执行、不经模型）；这三个只是用户入口，**AI 不调用斜杠命令**（工具列表里没有），AI 侧改开关一律走 shell 命令 `commit-mode ...`，且只有用户明确要求时才切。
-- **两个开关完全独立，是两个功能**：不同命令（`add-mode` / `commit-mode`）、不同状态文件（`state/add-mode.json` / `state/commit-mode.json`）、不同扩展文件（`add-mode-guard.ts` / `commit-mode-guard.ts`），互不引用对方的代码与状态——改一个不影响另一个，两者可以按任意组合开关。两个都关时最彻底（AI 完全不动暂存区与提交）。两个状态文件都在 macmini 镜像排除的 `state/` 里，两机各管各的。
-- **新建项目 `git init` 免确认**：新建项目默认直接 `git init` 本地初始化（不建远程仓库、不 push）；其后的 add / commit / push / 建远程 / 打 tag 仍需先确认或由 `/commit`、`/release` 触发。
+- **红线**：未经用户明确同意，禁止任何会改动仓库的 git 命令（`add` / `commit` / `push` / `rm` / `mv` / `reset` / `revert` / `rebase` / `merge` / `cherry-pick` / `tag` 等）；只读操作（`status` / `diff` / `log` / `show` / `branch` / `remote -v`）不受限。
+- **预授权（直接执行、不再逐次确认）**：用户主动 `/commit` / `/bump` / `/release`；`/add` 预检完全干净（至少 1 个文件入暂存 + 需人工过目 0 + 不建议入库 0）后的自动衔接；跨会话委派；工作区 / 暂存区有待提交内容；main 上出现改动时先 `worktree-adopt.py` 搬运再走流程。**授权的是流程、不是跳过检查**——安全阀（gitleaks + 语义扫描、人工过目、cache 检测）照常生效。
+- **暂存区红线**（独立一节，见下）：AI 对暂存区只增不改；删 / 改 / 移动一律禁止。
+- **两个开关**：`add-mode` / `commit-mode` 为 manual 时，对应动作一律暂停（只有用户当轮明确要求才执行）；main 上恒为关闭。
+- **worktree + PR**：团队项目（Agent 项目 + 名下全部子项目）remote main 锁死——任何写操作先建 `<仓库名>-<事项>` worktree + `feat/` / `fix/` / `chore/` 分支，改动只在 worktree 做；remote main 只收 PR（CI + auto-merge），本地 main 只做「生成 worktree」与「`--ff-only` 同步」；私有仓库走 `pa-merge.sh` 本地门禁。工具强制：`git-main-guard.ts` / `main-wip-guard.ts` / `worktree-name-guard.ts` / `add-mode-guard.ts` / `commit-mode-guard.ts`。
 
-## 开发流程：worktree + PR（团队项目锁死 remote main，2026-11-02 用户立）
-
-**适用范围**：所有**智能体团队项目**——每个 Agent 项目本身 + 其名下全部子项目仓库（清单以 `~/.pi/agent/docs/agents-registry.md` 的「子项目映射」表为权威）。这些仓库的 remote main 一律锁死，**不允许从本地 main 直接 push 到 remote main**。
-
-**铁律（按顺序执行）**：
-
-1. **开工先建 worktree（2026-11-03 强化：任何项目里的任何写操作，第一步就是生成 worktree）**：任何任务（含文档、杂事）动代码前，先在主仓库同级建独立 worktree + 功能分支（`git worktree add ../<仓库名>-<事项> -b <分支名>`），**改动只在 worktree 的分支上做**；不在主工作区里改、不在 main 上改。目的：避免同一工作区被多个会话同时写而互相污染。
-   - **worktree 目录名必须「本仓库名 + 事项」（2026-11-09 用户立，工具强制）**：格式 `<仓库名>-<事项>`，例如 `~/Developer/turn-diff-fix-empty-diff`、`~/Developer/cmux-double-paste`、`~/Developer/dev-agent-rename-subproject`。**禁止用「其它项目名 / Agent 项目名 + 子项目名」拼**——像 `~/Developer/dev-agent-turn-diff` 这种名字，用户一眼看不出它到底是 turn-diff 子项目的 worktree、还是 dev-agent 主仓库的分支（它是后者），在文件系统里失去归属感。两条硬判据：① 名字里的**第一个项目名必须是本仓库名**；② **事项 slug 不许恰好等于另一个项目 / 子项目的名字**（`dev-agent-turn-diff` 这种「事项撞上子项目名」的形态同样禁止，改成 `dev-agent-rename-subproject` 这类能看出在做什么的写法）。**子项目的工作就在子项目仓库的 worktree 里做**：`git -C ~/Developer/<子项目> worktree add ~/Developer/<子项目>-<事项> -b <分支>`，不要跑到 Agent 项目仓库里给子项目建 worktree。工具强制：`worktree-name-guard.ts` 拦截违规的 `git worktree add` / `git worktree move`。
-   - **漏了这一步也不留尾巴（2026-11-05 用户立；2026-11-16 补收尾步）**：main 工作区上已经冒出改动时，不用问、不用汇报——直接 `worktree-adopt.py` 把改动搬进新 worktree（见「Git 写操作」节的自动搬运条），再走 add / commit；**PR 合并后补跑 `worktree-adopt.py --finalize --repo <主工作区>` 收尾**（确认改动已进 `origin/main` 才丢弃工作区改动并快进），否主工作区会一直挂着与 main 内容相同的「改动」。
-   - **local main 只剩两个职责（2026-11-03 用户立）**：① **生成 worktree**；② **被 remote main 快进同步**（`git merge --ff-only origin/main`）。除此之外 main 上**不做任何写操作**——不改文件、不 `git add`、不 `git commit`、不 `reset` / `rebase` / `cherry-pick` / `revert` / `am`、不改 main 引用。工具强制：`git-main-guard.ts` 对 main 上的上述子命令一律拦截（并按 `merge-base --is-ancestor` 做**后置审计**：`refs/heads/main` 或停在 main 的 HEAD 发生非快进移动时向会话告警，只告警不阻塞）；钩子层 `pa-main-guard.sh` 在 `pre-commit` / `pre-merge-commit` / `pre-rebase` 三档拦私有仓库（公开仓库交给 GitHub 服务端）；add / commit skill 的**自动触发在 main 上被禁用**（只在非 main 分支自动触发）。
-   - **⚠️ worktree 内跑 git 一律用 `git -C <worktree 绝对路径> <子命令>`，不要写 `cd <worktree> && git ...`（2026-11-03 立）**：`git-main-guard.ts` 判断「在哪个仓库 / 哪个分支」时只认两种来源——命令里显式的 `-C` 参数、进程的当前工作目录（pi 会话 cwd）；**它不跟踪命令里的 `cd`**。而会话 cwd 通常停在主仓库（main 分支），所以 `cd ../xxx-worktree && git commit` 会被误判成「在 main 上提交」而拦截。写成 `git -C /abs/path/to/worktree commit ...` 即可正确识别分支。**被误拦时不要加 `# AI_AUTHORIZED_COMMIT_MAIN` 绕过**——那个标记只用于用户当轮明确授权、不能用来自行为误判开逃生门；正确动作是改用 `-C` 指定 worktree 路径。
-   - **⚠️ worktree 是任务的正常战场，不是被限制对象（2026-11-04 用户立）**：用户的常规工作流是「在 main 分支的主工作区开 pi 会话 → 会话里让 AI 建 worktree → 任务全程在 worktree 里完成并提交」——他本人不会去 worktree 里操作。所以 add / commit skill 的「自动触发限制」**只针对主工作区的 main 分支**，worktree 的功能分支（`feat/` / `fix/` / `chore/`）**照常自动触发、自动衔接**。判断「有没有待提交内容」必须用 `git -C <worktree> status --porcelain`——worktree 与主工作区的工作区 / 暂存区互相独立，只看主工作区的 status 会得出「无改动」的错误结论。本地 main 的对齐与发版在主工作区执行（worktree 里 `git switch main` / `git fetch origin main:main` / `git branch -f main` 全部 fatal）；`gh` 命令不受 `-C` 限制，用 `cd <worktree> && gh ...` 或 `-R <owner/repo>`。
-2. **一切改动走 PR**：worktree 分支 → push → 开 PR（目标 main）→ CI 门禁 → auto-merge（squash）→ remote main → 本地 main 用 `--ff-only` 同步。**本地 main 只用于同步，不产生提交、不直接推送**。
-3. **main 保护是仓库层的硬约束**：PR 必过、required check、分支最新（strict）、线性历史、只允许 squash、禁 force push、禁删除、管理员同样受限。
-   - **新建仓库一律必须 strict 模式的 PR CI（2026-11-03 用户立，适用范围为新建立的项目仓库）**：新仓库（新建 Agent 项目、新建子项目、任何新入队的团队仓库）上线时必须同时具备三件套——① 至少一个**在 PR 上会真实跑的** CI 检查（确实没有测试可跑的项目也要补一个最轻量的检查，如 lint / 语法检查 / 构建；**不存在「没 CI 就豁免」的例外**）；② 该检查**挂成 required status check**（CI 跑了但不拦合并等于没门禁）；③ `required_status_checks.strict = true`（要求分支最新）。一键配置与全量审计脚本见 `~/.pi/agent/patch/branch-protection/`。
-   - 存量仓库已 100% 补齐（26 个补了统一的 `validate`：仓库卫生 + 语法检查，`.github/workflows/validate.yml` + `.github/scripts/validate.py`）。新建仓库照本条执行；随时用 `~/.pi/agent/patch/branch-protection/branch-protection.sh audit` 核对。
-4. **分支命名**：`feat/<功能>`、`fix/<缺陷>`、`chore/<事项>`，一个分支只做一件事。
-5. **公开为默认、允许私有仓库；开发路径由「可见性」决定（2026-11-23 用户立，取代「pi-team 必须全 public + 私有归 pi-alt-team」）**：团队只有一个身份 `pi`、一套规则（本文件）。仓库怎么开发只看一条：`gh repo view --json isPrivate`——
-   - **公开仓库**：走本条第 1~4 的 GitHub 服务端机制（branch protection + PR + CI + strict + auto-merge），一切照旧。
-   - **私有仓库**：GitHub Free 的私有仓库没有 branch protection（实测 `403 Upgrade to GitHub Pro`），改走**本地门禁**——分支 → `pa-merge.sh <分支> --push`（在最新 `origin/main` 上合并 + 跑仓库 `checks.sh` + 推 main + 快进 local main）；`pre-push` 守卫拦直推 / 强推 / 删 main，`pa-main-guard.sh` 拦 local main 上的**提交 / 合并 / 变基**（2026-11-24 起三档：`pre-commit` / `pre-merge-commit` / `pre-rebase`——git 的 `pre-commit` 只由 `git commit` 调用，只装它时 `git merge --no-ff` 与 `git rebase` 在 local main 上零拦截，实测能成功建出合并提交），已发布的 tag 不许移动 / 删除。并行用 `pa-worktree.sh <slug>`，发版用 `pa-release.sh patch|minor|major`，单 pusher 纪律记在 `~/.dev/private/.state/pa-pusher.json`。工具在 `~/.pi/agent/patch/pa-workflow/`（机器级部署：`pa-install-hooks.sh`，两台机器各跑一次），细则见 skill `dev-workflow`「私有仓库路径」节。
-   - **公开面一律按可见性过滤**：私有项目的**业务内容**（代码 / 数据 / 结论 / 客户 / 账户 / 报价）只留在私有仓库与 `~/.pi/agent` 的本机私有部分，不进 agents-infra 镜像、`xhqing` 名册、博客或任何公开渠道；对外只允许「项目名 + 链接」，不介绍内容。
-   - **转公开前必做敏感检查**：私有仓库要转 public 时，先跑 gitleaks 全历史 + AI 语义扫描（密钥 / 凭证 / 个人隐私 / 第三方个人信息 / 财务状况），干净才转并补 main 保护；含敏感信息的不转。
-
-**边界与例外**：
-
-- 用户当轮明确要求直推 main（极少见，如仓库保护尚未就绪的一次性初始化）时，命令末尾加 `# AI_AUTHORIZED_PUSH_MAIN`，并在汇报里写明原因；**授权不跨次复用**，不得自行添加标记。
-- 非团队仓库（临时脚本目录、一次性试验仓库、无远程仓库）不受本条限制，但仍受「Git 写操作必须先征得同意」约束。
-- 新建项目的 `git init` 与首次建远程不受本条限制（那时还没有 remote main 可锁）。
-
-**配套工具强制**：`~/.pi/agent/extensions/git-main-guard.ts`——拦截层面三条：① `git push` 的 refspec 指向 `main` / `master`（含裸 `git push`、`git push origin`、`HEAD:main` 等形态）；② 在 `main` / `master` 分支上的 `git commit` / `git add`（含 `git -C <path>` 形态）；③ 在 main 上 `reset`（含 `git reset <path>` 这类改暂存区的形态）/ `rebase` / `cherry-pick` / `revert` / `am`（后四者放行 `--abort` / `--quit` / `--skip` 半途恢复）、`checkout -B main` / `switch -C main` / `branch -f|-D|-d|-m|-M main` / `update-ref refs/heads/main`（这三种无论当前在哪个分支都拦）、以及会产出非快进的 `git pull`（`--ff-only` 直接放行，裸 `pull` 先 fetch 再按 `merge-base --is-ancestor` 判）；另有**后置审计**——含 git 的命令每次 bash 前后拍快照、其它命令 30 秒节流一次（2026-12-09 性能优化：原先每条 bash 都拍，实测只有 10.4% 的 bash 与 git 有关），main 引用或停在 main 的 HEAD 发生非快进移动即向会话告警（只告警不阻塞，覆盖 `reset` / 强推 / 别人脚本这类 git 没有钩子可拦的形态）。仅对带 GitHub remote 的仓库生效；逃生标记 `# AI_AUTHORIZED_PUSH_MAIN` / `# AI_AUTHORIZED_COMMIT_MAIN` / `# AI_AUTHORIZED_ADD_MAIN` / `# AI_AUTHORIZED_WRITE_MAIN`（后者管 reset / rebase / cherry-pick / revert / am / checkout -B / branch -f / update-ref / 非快进 pull），均仅限用户当轮授权；另有**门禁授权**：命令里带 `PA_MERGE_GATE=1` 且仓库已确认是私有仓库时放行推 main（`pa-merge.sh` 用它，见上面第 5 条——公开仓库不认这个标记）。`~/.pi/agent/extensions/main-wip-guard.ts`——**当场拦**「停在 main 的主工作区」里的 `write` / `edit` 与 bash 写动作（重定向 / `sed -i` / `cp` / `mv` / `tee` / `chmod` / `mkdir` / `rm` 等），逃生门 `# AI_AUTHORIZED_MAIN_WIP`（bash）或 `~/.pi/agent/state/main-wip-allow`（write / edit，10 分钟窗口）。`~/.pi/agent/extensions/worktree-name-guard.ts`——拦截违反 worktree 命名规则的 `git worktree add` / `git worktree move`（前缀不是本仓库名、或事项名撞上另一个项目名），逃生标记 `# AI_AUTHORIZED_WORKTREE_NAME`（仅限用户当轮授权）。
-
-**详细开发循环**（Issue 先行、测试先行、CI 门禁、发版链）见 `~/.pi/agent/skills/dev-workflow/SKILL.md`；团队仓库保护现状与批量配置方法见 `~/.pi/agent/docs/repo-branch-protection.md`。
+> 完整细则（授权形式与例外、worktree 命名与 `-C` 用法、main 保护与后置审计、私有仓库门禁、边界与逃生门）：`~/.pi/agent/docs/workflows/git.md`。
 
 ## Git 暂存区禁止 AI 自主增删改（硬性规定）
 
@@ -125,19 +85,15 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 
 用户提到「发布」「发版」「最新版」「升级到最新版」等且**未指明渠道**时，**默认指 GitHub Release**（tag + Release 及其 vsix / 二进制等产物），不是 VSCode Marketplace、也不是 Open VSX。**适用范围只限用户自己的项目**（目前只发 GitHub Release）；别人的项目按其实际发布渠道（Marketplace / Open VSX / 官网）判断，不默认往 GitHub Release 靠。用户明确指定渠道时按指定的来。升级已安装扩展：`gh release view -R <owner>/<repo>` 看最新 tag 与 assets → 下载 vsix → `code --install-extension <vsix> --force`。**注（2026-11-09）：VSCode 已退役，这条升级路径只在用户明确要求维护 VSCode 扩展时走；团队日常环境是 cmux，见「工作环境：cmux 优先，VSCode 退役」节。**
 
-## 提交必须走 commit skill（禁止裸 git commit，2026-11-11 用户立）
+## 提交、发版与 CHANGELOG
 
-**`git commit` 只能由 `/commit` 流程发出，禁止在 bash 里手写裸 commit。** 原因不是形式主义：commit skill 在提交前要做两门检测——**敏感内容扫描**（gitleaks 确定性扫描 + AI 语义扫描：财务状况、个人隐私标识、敏感叙述）与 **cache 检测**；手写裸 commit 直接跳过这两门，等于把安全阀绕开。2026-11-11 当天就绕过三轮（拆文章、登记子项目、补规则各一次），其中一轮因此漏了发版、靠 `settle-repo-check` 事后兜底才发现——漏发版只是可见的后果，**漏掉敏感扫描的后果是永久的**（一旦进 git 历史就只能重写全部历史 + force push）。
+- **提交只走 `/commit`**：禁止在 bash 里手写裸 `git commit`（会跳过敏感扫描与 cache 检测）；触发来源只有「用户当轮 `/commit`」与「`/add` 预检完全干净后的自动衔接」，其余不得触发；命中敏感 / cache 检测即彻底终止，须重新触发。
+- **版本**：项目根 `VERSION` 是唯一权威，所有版本引用核心数字必须一致；「是否已发布」只认 `gh release view vX.Y.Z`（`not found` = 未发布），不得凭 VERSION / CHANGELOG / commit 历史推断。
+- **自动发版**：自最新 tag 以来 main 上有 `fix` / `feat` 前缀提交（`fix(ci)` / `fix(test)` 与纯文档 / chore 除外）→ 不询问，走 `/bump` → `/add` → `/commit` → `/release`。
+- **发版失败**：不删 / 不改 / 不移动已发布的 tag 与 Release，bump 到下一个修订号重发（失败历史原样保留）。
+- **CHANGELOG**：每次文件增删改都记（为什么 + 改了什么）；涉及已有记录时回溯并评估回归风险，有风险必须告知用户。
 
-- **正确姿势**：`/commit`（用户主动触发，或 `/add` 预检完全干净后的自动衔接）。流程内 commit 与 push 用 `&&` 串成一条，带 `# AI_AUTHORIZED_COMMIT` 标记。
-- **授权不免检**：用户当轮说「提交吧」也不构成跳过 skill 的理由——授权解决的是「能不能提交」，skill 解决的是「该不该提交」（扫描结果可能让这次提交不该发生）。两者都要过。
-- **工具强制**：`extensions/git-commit-guard.ts` 放行前查 `state/commit-gate.json` 这张闸门。闸门只由 `/commit` 流程用 `python3 ~/.pi/agent/patch/commit-gate/gate.py begin` 打开（默认 30 分钟），流程结束 / 失败 / 命中检测终止 / 用户中断都要 `gate.py end` 关上；裸 commit 会被直接拒，报错信息里给出开闸与关闸命令。
-- **边界**：本条只管「用什么流程提交」，不改变下方授权与暂存区规则；`~/.pi/agent` 这类不是 git 仓库的目录、以及脚本自己内部执行的 git 操作（如 agents-infra 发布脚本、`worktree-adopt.py`）不受影响。
-
-## commit skill 的触发与终止
-
-- **触发来源两种（2026-10-01 修订）**：① 用户当前 `/commit` 指令——只看当前消息、不看历史（历史消息里的 `/commit` 不触发续跑或重跑）；当前消息字面含 `/commit` 仍要先理解意图——讨论 / 举例 / 引用不算，只有「用户当下明确要执行提交」才走流程；② add skill 预检完全干净后的自动衔接（2026-10-01 用户立）——本次 `/add` 预检结果「至少 1 个文件加入暂存区 + 需人工过目 0 个 + 不建议入库 0 个」时，由 add skill 直接进入本流程。除这两种来源外不得触发（不自发、不续跑、不自动进入）。
-- **命中即彻底终止，不暂停续跑**：流程中一旦命中敏感内容扫描或 cache 检测，立即终止（不 commit / push），不存在「暂停 → 续跑」；要再次提交须重新触发（用户重新输入 `/commit`，或重新 `/add` 并预检完全干净）从头走完整流程。
+> 完整细则（授权与流程、异常暂停、构建产物规则、版本核对、防回归要求）：`~/.pi/agent/docs/workflows/release.md`。
 
 ## 项目许可证与版权声明（2026-11-08 用户立，全队强制）
 
@@ -248,37 +204,6 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 - `python3 ~/.pi/agent/patch/license-check/license-check.py` —— 扫 `~/Developer` 下全部仓库，输出「仓库 / 许可证 / 性质 / 结论（OK / MISMATCH / REVIEW）」，`MISMATCH` 即类型与性质不对应；`--repo <路径>` 只查一个。粗筛，`REVIEW` 交人判（判据看内容被谁消费）。
 - `commit` skill 第 9b 步每次 `/commit` 都会对当前仓库跑一次这个脚本：`MISMATCH` 时在汇报里单列一条（不静默改、不静默放过），`REVIEW` 自查或问用户，结果写进 `.commit-cache.md` 的 `license` 标记（`ok` / `mismatch`）。
 
-## 版本信息一致性（VERSION 文件为唯一权威）
-
-项目根 `VERSION` 文件是整个项目版本号的**唯一权威来源**，所有涉及版本信息的文件（`package.json` 的 `version`、CHANGELOG、README 徽章与正文、`package.nls.json`、构建产物命名等）必须与它**核心数字一致**（major.minor.patch 逐一相同）。前缀差异允许（`v1.2.3`、`Version 1.2.3`、`"version": "1.2.3"` 与 `1.2.3` 一致）；后缀（`-beta`、`-rc.1` 等）不自动豁免，需判断是否有意区分。手动改版本号先改 `VERSION` 再同步其它引用处，避免基线漂移。`VERSION` 与 `CHANGELOG.md` 是项目标配（任何项目都必须有，缺失由 commit skill 第 9m 步自动新建）。/commit 流程做一致性检测，不一致即彻底终止。
-
-**项目若还有自带版本号的对外发布物**（如群公告 `docs/community/announcement.txt`），其版本号必须与 `VERSION` **完全一致**——同一套编号，bump 一个必须同步 bump 另一个（2026-10-02 立）。这条由工具强制：全局 git pre-commit hook + pi 端 `version-guard.ts` 两层拦截 commit / tag（仅当仓库同时存在 `VERSION` 与 `docs/community/announcement.txt` 时生效，其它项目零影响）；逃生门与详细判定见守卫说明。
-
-## 版本发布状态必须实测 GitHub Release
-
-判断「某版本是否已发布」必须实测：`gh release view vX.Y.Z -R <owner>/<repo>`（返回 Release 详情即已发布、`not found` 即未发布）或 `gh release list`；`git tag -l` 作旁证。**不得凭 VERSION / package.json 版本号、CHANGELOG 条目、commit 历史（「bump to X」只说明版本号改了、不等于已发布）、工作区状态推断**——这些在发版前就会就位，是必要不充分条件（曾因轻信 git log 快照把改动塞进已发布条目被纠正）。口径：**版本号取值看 VERSION，发布状态看 GitHub Release**。
-
-## 发版失败一律递进版本，失败历史原样保留（2026-11-12 用户立）
-
-发版构建（如 cmux 的 `build-macos`）失败时，**不用「同版本重试」、不改写或删除已经建出来的东西**：
-
-- **不删、不改**已存在的 tag 与 GitHub Release——哪怕它没有构建产物、或产物内容是坏的。它们是失败历史，原样保留。
-- **不移动 tag**：不用 `git tag -f`、不用 `git push --force` 改写 tag 指向。
-- **递进一个版本**：把 `VERSION` bump 到下一个修订号（r19 失败 → r20 → r21 …），在新版本里修掉问题后重新发版；CHANGELOG 写清这次失败的原因与补救。
-- 允许给失败版本的 Release **追加**一句说明（「构建失败，由 rN 取代」）——只追加，不删改原有内容。
-
-理由：改写 / 删除已发布的 tag 是不可逆操作，会让人手里的引用、缓存的发布记录、Release 页面的历史证据失真；递进版本则让「哪次成功、哪次失败」完整可查。用户原话：「以后发版失败都是递进一个版本，保留失败历史记录原样不动。」
-
-工具强制：`release-history-guard.ts` 拦截删除 / 改写已发布 tag 与 Release 的命令（`git tag -d`、`git push --delete <tag>`、`git push --force <tag>`、`gh release delete`、`git tag -f`），逃生门 `# AI_AUTHORIZED_RELEASE_HISTORY` 仅限用户当轮明确要求。
-
-## CHANGELOG 记录纪律（每次增删改必记 + 防回归）
-
-项目根有 `CHANGELOG.md` 时，**每一次文件增删改操作**（新建、编辑、重命名、删除，含 skill / rules / 配置 / 文档变更）都必须记录，且写清**为什么改**（触发原因 / 要解决的问题）+ **改了什么**（具体变更内容），按「新增 / 变更 / 移除」分类。**记录不用问**——改完直接顺手记入，问「要不要记」是多余的反 confirm。`CHANGELOG.md` 为项目标配（缺失由 commit skill 第 9m 步自动新建）。边界：只读查看不产生变更的不记；盯盘高频信号写 `signals/` 属运行时数据流不逐条记，但信号**机制**变更必须记。
-
-### 溯源与防回归（核心要求）
-
-新改动涉及 CHANGELOG 已有记录的文件 / 功能 / 规则时，必须：① **回溯历史条目**，理解当初为什么改；② **评估回归风险**——新改动是否删除 / 弱化了当初的修复逻辑、恢复了被移除的问题行为、改变了当初设定的参数 / 条件 / 边界；③ 有回归风险**必须立即、明确告知用户**（原来解决什么问题、新改动哪部分会破坏它、不处理的后果、建议的处理方式：保留修复 / 兼容调整 / 接受回归并记录）；④ 无回归则照常执行。
-
 ## 待办（TODO）管理：项目根 TODO.md 与 TODO-archive.md + 备忘录 MEMO.md
 
 凡「待办 / 下一步 / 代码现状（待办）」类内容（还没做、打算以后做）一律写入项目根的 **`TODO.md`**（活跃待办，只放 `[ ]` 未完成条目）+ **`TODO-archive.md`**（归档已处理条目）+ **`MEMO.md`**（超低频备忘，见下），**禁止写到其它任何地方**（skill 正文、references、CHANGELOG、代码注释 `# TODO` 等，遇到就并入 TODO.md）。核心规矩：**TODO.md 只留未完成、已处理全部归档**，清单要尽快处理、及时清空，不设「长期备忘」分类。**待办无「可选项」**：进 TODO.md 的条目都是强烈建议及时处理的内容；可做可不做的自由动作不记录（记录本身稀释清单行动性），已记录的此类条目移入归档标 `✅**已放弃**` + 理由。
@@ -295,7 +220,7 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 
 ## 团队结构参考（按需读取，指针节）
 
-**统一身份**：团队只有一个身份 `pi`、一套全局规则（本文件）、一套工具（skills / extensions / patch）——**架构上没有「第二套配置目录」这回事**。仓库怎么开发由**可见性**判定：公开仓库走 GitHub 服务端（PR + CI + branch protection），私有仓库走本地门禁（`pa-merge.sh` + 全局 git 钩子），见上面「开发流程：worktree + PR」节第 5 条。私有项目与公开项目共用同一份注册表、名册、镜像与技能，唯一区别是业务内容不外泄，对外只写「项目名 + 链接」。沿革与退役记录见 `~/.pi/agent/docs/pi-alt-team.md`。
+**统一身份**：团队只有一个身份 `pi`、一套全局规则（本文件）、一套工具（skills / extensions / patch）——**架构上没有「第二套配置目录」这回事**。仓库怎么开发由**可见性**判定：公开仓库走 GitHub 服务端（PR + CI + branch protection），私有仓库走本地门禁（`pa-merge.sh` + 全局 git 钩子），见 `~/.pi/agent/docs/workflows/git.md`「开发流程」第 5 条。私有项目与公开项目共用同一份注册表、名册、镜像与技能，唯一区别是业务内容不外泄，对外只写「项目名 + 链接」。沿革与退役记录见 `~/.pi/agent/docs/pi-alt-team.md`。
 
 团队共有 15 个 agent（三个小组 + 直属岗位），口径与 `docs/agents-registry.md` 的智能体命名注册表行数一致（已注销的 agent 见该文档「已除名的 Agent」节）。涉及以下场景时**先读对应文档再动手**（权威源在全局 `~/.pi/agent/docs/`，agents-infra 仓库的 `pi/agent/`（docs / skills / patch / AGENTS.md / extensions）为逐字节一致的开源镜像）：
 
@@ -572,7 +497,6 @@ ssh mac-mini 'tmux kill-session -t pi-<名字>'
 - **Mark 系（quant-agent 及子项目 Intraday / Swing / gridtrader）在本机**：`~/Developer/` 下的目录即权威源，日常任务在本机会话做；macmini 上的同名目录只是普通 clone。
 
 ⚠️ **`~/.pi/agent` 仍是双向同步**：本机与 macmini 共用同一份全局能力层（规则 / 技能 / 扩展 / 脚本），改动会同步到对端；项目代码各自 clone、走 GitHub（push → PR → CI → merge）。同一仓库同一时间只在一台机器上做 git 写操作；提交 / 发版统一在本机做，非本机时同样走分支 + PR + CI。
-
 
 ### 会话收尾检查：负责的子项目仓库必须干净（2026-10-09 用户立）
 

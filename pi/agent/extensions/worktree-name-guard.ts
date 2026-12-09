@@ -5,7 +5,7 @@
  * 禁止「其它项目名 / Agent 项目名 + 子项目名」的拼法——例如
  * `~/Developer/dev-agent-turn-diff` 会让人误以为是 turn-diff 子项目的
  * worktree，实际是 dev-agent 主仓库的分支，用户在文件系统里根本看不出归属。
- * 文本规则在全局 `~/.pi/agent/AGENTS.md`「开发流程：worktree + PR」节铁律 1。
+ * 文本规则在全局 `~/.pi/agent/docs/workflows/git.md`「开发流程：worktree + PR」节铁律 1。
  *
  * 判定方式（两种违规都拦）：
  * 1. 目标目录名的**最长前缀**（`T === D` 或 `T.startsWith(D + "-")`）不是本仓库名

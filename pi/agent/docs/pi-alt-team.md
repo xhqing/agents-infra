@@ -26,7 +26,7 @@
 | 公开仓库 | 分支 → push → PR → CI → strict → auto-merge → 本地 main `--ff-only` | GitHub 服务端（branch protection），免费可用 |
 | 私有仓库 | 分支 → `pa-merge.sh`（本地 strict 门禁）→ push main → 本地 main 快进 | 本地工具强制：pre-push main 锁 + pre-commit main 禁用 + tag 保护 + 单 pusher |
 
-工具在 `~/.pi/agent/patch/pa-workflow/`，一次性部署 `pa-install-hooks.sh`（机器级，两台机器各跑一次）；规则在 `AGENTS.md`「开发流程：worktree + PR」第 5 条与 skill `dev-workflow`「私有仓库路径」节。
+工具在 `~/.pi/agent/patch/pa-workflow/`，一次性部署 `pa-install-hooks.sh`（机器级，两台机器各跑一次）；规则在 `docs/workflows/git.md`「开发流程：worktree + PR」第 5 条与 skill `dev-workflow`「私有仓库路径」节。
 
 ## 退役时做了什么（2026-11-23）
 
