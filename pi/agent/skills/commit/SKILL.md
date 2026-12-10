@@ -134,7 +134,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - **徽章**：`README.md` 无 `img.shields.io` → 在 LOGO 下方插入徽章行并同步两版。
    - **版权与署名**：两版底部缺「版权与许可证说明 + 署名方式 + 项目地址引用方式」→ 追加完整段（英文版 `## License & Attribution`，中文版 `## 版权与署名`）：① 版权 `Copyright (c) <年份> xhqing and contributors` + 许可证（链 `LICENSE.md`）；② 署名方式（致谢 + 保留版权声明 + 注明来源）；③ 项目地址引用（`origin` 的 GitHub URL，无 remote 则用 `https://github.com/<git user>/<目录名>`）。**版权人统一为 `xhqing and contributors` 格式；历史写法 `All Contributors` 由 9g 改为新格式，本步不重复扫描。**
    - **项目类型推断**（定 Type 徽章 + LOGO 配色/emoji）：`package.json` 有 `engines.vscode` → VSCode Extension（`Type-VSCode%20Extension-0078D4`，蓝）；**项目自述为 agent（`AGENTS.md` 写明人格 / 职责，或 README 已挂 `Type-AI Agent` 徽章）→ AI Agent（`Type-AI%20Agent-FF1493`，按角色）**——**2026-11-09 用户立：性质看 `AGENTS.md` 自述 / README 徽章，不靠名字后缀推断；Agent 项目名一律 `<职责>-agent`（全小写）**；`package.json` 有 `main`/`exports` 且无上述特征 → Library（`Type-Library-9CF`，青）；否则 → Project（`Type-Project-lightgrey`，紫）。
-   - **LOGO 生成**（`assets/logo.svg`）：640×200、圆角 `rx=28`、线性渐变、左侧大 emoji（按主题选，无把握用 `⚙️`）+ 项目名 + 副标题（`<类型> · <一句话描述>`）；结构对齐 DigiVendAgent logo.svg 模板。
+   - **LOGO 生成**（`assets/logo.svg`）：640×200、圆角 `rx=28`、线性渐变、左侧大 emoji（按主题选，无把握用 `⚙️`）+ 项目名 + 副标题（`<类型> · <一句话描述>`）；结构对齐 `assistant-agent/assets/logo.svg` 模板。
    - **徽章组合**（标准三枚，固定为 **License / Version / Type**，不按 remote 区分数量、不依赖 remote）：① **License**——从 `LICENSE.md`/`package.json.license` 推断（MIT→`License-MIT-yellow`、Apache-2.0→`License-Apache_2.0-blue`、GPL-3.0→`License-GPL_v3-blue`，无则跳过本枚）；② **Version**——版本号取 `VERSION` 文件（VERSION 尚不存在时，按 9m「版本号取值顺序」兜底：`package.json` 顶层 `version` → 主 manifest 版本字段 → 已有 `CHANGELOG.md` 顶部最新实际版本标题 → `1.0.0`），徽章 URL 形如 `https://img.shields.io/badge/Version-<v>x.x.x-blue`（`<v>` 为可选前缀，版本号纯数字如 `1.2.3`）；③ **Type**——由上方「项目类型推断」定。三枚统一用静态 `badge` 端点（`img.shields.io/badge/...`），**不使用** `github/stars/`、`github/forks/`、`github/last-commit/` 等 GitHub 动态数值 / 时间徽章——这些随仓库变动的徽章不展示在 README，已存在的由第 9l 步负责清理。Version 徽章里的版本号后续由 9j（版本滞后 bump）/ 9k（版本号一致性同步）随 VERSION 一起更新。
    - **访问量徽章已取消（2026-11-04 用户决定，取代 2026-08-16 的 Visitors 例外）**：团队仓库 README 里那枚指向 `xhqing/xhqing` 的 `traffic/badges/<repo>.json` 的 shields.io endpoint 访问量徽章**不再使用，9a 不补挂**。用户 2026-11-04 停用了集中式流量采集，采集工作流、脚本、`traffic/` 数据目录与全部 24 个仓库的徽章同批删除；数据源没了之后徽章只会显示冻结的旧值、文案却仍写「Visits/day (14d)」，属于展示不实数据。**存量里发现这枚徽章的由 9l 删除整行**（详见 9l）。标准徽章仍固定 License / Version / Type 三枚。
    - **只补不删**：不改动用户已有的 LOGO/徽章/正文（**语言基调修正除外**：把 `README.md` 里「本该用英文却写成中文」的正文改为英文是允许的，特殊场景的中文保留不动）。README 双语 + LOGO + 徽章 + 版权署名段全齐 → 写 `<!-- commit-skill: readme-standard = ok -->` + 日期行。
@@ -165,7 +165,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - **检测已有**：① 查全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」，该仓库已在表中 → 名字即定，README 引用之；② 否则看 README（中英任一）是否已有 persona 说明块（如 `> **<Name>** — <一句话能力说明>` 形式）。两者皆无 → 视为缺名。
    - **缺名则定名**：
      - **查重**：新名不得与注册表已有名称（拟人名与项目名都查）重复，首字母尽量错开以利辨识；
-     - **定名**：**优先用简洁名**——项目名本身（前缀尽可能简单、能体现主要职责，如 `assistant`、`apply-agent`）即名称；用户要求起拟人名时按历史惯例（蕴含主要能力含义、双关优先，如 Tinker「修补匠」、Wright「制造匠」）；
+     - **定名**：**优先用简洁名**——项目名本身（前缀尽可能简单、能体现主要职责，如 `assistant`、`apply-agent`）即名称；用户要求起拟人名时按历史惯例（蕴含主要能力含义、双关优先，如 Atlas「地图册」、Anvil「铁砧」）；
      - **写入**：在两版 README 标题正下方加 persona 说明块（emoji + **名字** + 一句话能力说明），中英一致；
      - 定名后**把新名称追加进全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」**（新起一行 `| **<名称>** | <仓库目录名> | <职称> | <主要职责> |`，不改已有行；若该 agent 不属任何小组但需说明，在同文件「团队分组」段补注其独立）；
    - 已有名字（注册表命中或 README persona 块已存在）或新起并写入后 → 写 `<!-- commit-skill: agent-persona = ok -->` + 日期行（注明名字）。
@@ -185,7 +185,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - **历史写法 `All Contributors` 一律改为新格式**（2026-11-08 用户立，旧口径废止）：它是集合概念，不构成《最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释》（法释〔2002〕31 号）第七条所称「署名的自然人、法人或者非法人组织」，拿不到「署名即视为权利人」的推定，也不含任何可追溯标识。存量项目「按批次迁移」正是靠本步在每次 `/commit` 时顺带完成。
    - **不改（排除清单）**：
      - **GitHub 仓库地址里的 user**（如 `github.com/xhqing/repo` 中的 `xhqing`）——仓库归属事实、非版权人；改了会让链接指向不存在的仓库、失效；
-     - **Agent 名称**（9d 写入的 Scout / Wright / apply-agent 等，含拟人名与简洁名）——角色身份、非版权人，与 9d 冲突；
+     - **Agent 名称**（9d 写入的 Atlas / Kit / apply-agent 等，含拟人名与简洁名）——角色身份、非版权人，与 9d 冲突；
      - **第三方依赖/工具署名**（依赖库自带的版权声明，如上游 fork 保留的原作者）——非本项目版权人；
      - **项目名本身**。
    - **判定方式**：由 CC 语义判断「该位置是否代表本项目版权人/作者」（非纯正则）；**拿不准的保留不动并在汇报里列出**，不擅自改。
