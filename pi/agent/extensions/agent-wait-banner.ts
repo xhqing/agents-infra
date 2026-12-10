@@ -4,7 +4,8 @@
  * 背景（2026-10-09 用户立规，全局 ~/.pi/agent/AGENTS.md「会话间协作」节）：等待其它
  * 智能体回复时，会话容易被误认为「任务已全部完成」——用户实测差点关掉会话。规则：
  * 还有后台活动时，界面上要能提醒用户别关会话（文案：「background tasks still running,
- * please wait」；2026-12-04 起状态栏文案统一英文，改英文前是「还有后台进程在运行中，请稍等」）。
+ * please wait!」；2026-12-04 起状态栏文案统一英文，改英文前是「还有后台进程在运行中，请稍等」；
+ * 2026-12-10 用户要求句尾加感叹号）。
  *
  * ## 2026-10-11 重做（用户反馈后的第三版行为）
  *
@@ -69,7 +70,7 @@ const ACTIVITY_EVENT = "agent-wait-banner:activity";
  * 提醒文案（状态栏统一英文，2026-12-04 用户立）。
  * 2026-12-04 用户再立：不再用红方块 emoji 填充（太占半行空间），改为红色字体。
  */
-const BANNER_TEXT = "background tasks still running, please wait";
+const BANNER_TEXT = "background tasks still running, please wait!";
 /**
  * send 类委派窗口的最长保留时间：超过仍未收到回信就自动撤销。
  * 目的（2026-10-12 用户定调）：没有真实待办时提醒不应存在——fire-and-forget 委派
