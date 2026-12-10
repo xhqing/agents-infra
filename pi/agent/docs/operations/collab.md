@@ -52,5 +52,5 @@
   - **清扫方式（2026-10-04 用户定：不挂系统定时器）**：改成「**agent 干完活收尾时顺手跑一次**」——已工具化为 pi 端扩展 `session-sweep.ts`（`agent_settled` 钩子自动巡视）：空闲 **≥ 6 小时**的明显僵尸自动清掉；**30 分钟 – 6 小时**的只列清单提示、**不自动杀**（很可能是刚用完或在等工作流反馈，误杀代价大）。要停就删/禁该扩展。
   - **脚本安全阀（2026-10-04 用鲜血换来）**：`session-sweep.py --kill` 在「`--idle-min < 10`」或「候选 > 3 个」时**拒绝执行**，除非显式 `--force`。背景：当日为测 kill 路径跑了 `--idle-min 0 --kill --kill-unknown`，把无客户端附着的会话（含正在跑提交流程的、在等工作流反馈的）一并清掉——要批量清先干跑看清单，再带 `--force`。
   - **工具化**：`~/.pi/agent/patch/session-sweep/session-sweep.py`（默认干跑、`--kill` 才真删）可做定期巡视；查列表 `tmux list-sessions -F "#{session_name}" | grep '^pi-'`。
-- **等待回复 / 后台任务运行期间由 `~/.pi/agent/extensions/agent-wait-banner.ts` 在 footer 用红色字体显示 `background tasks still running, please wait`**：还有未完活动（send 待回信 / ask 阻塞中 / 后台任务运行中）且会话静止时显示，活动结束即撤。send 类委派在消息里写明「无需回复」即不点亮，另有 **15 分钟上限**兜底（`PI_WAIT_BANNER_TTL_MS` 可调）。**没有该机制的场景**（如扩展被关）由 agent 在阶段性汇报首行手写同一句、用 `\x1b[1;31m…\x1b[0m` 包裹；确认全部回复到齐的汇报才不带，拿不准就带。
+- **等待回复 / 后台任务运行期间由 `~/.pi/agent/extensions/agent-wait-banner.ts` 在 footer 用红色字体显示 `background tasks still running, please wait!`**：还有未完活动（send 待回信 / ask 阻塞中 / 后台任务运行中）且会话静止时显示，活动结束即撤。send 类委派在消息里写明「无需回复」即不点亮，另有 **15 分钟上限**兜底（`PI_WAIT_BANNER_TTL_MS` 可调）。**没有该机制的场景**（如扩展被关）由 agent 在阶段性汇报首行手写同一句、用 `\x1b[1;31m…\x1b[0m` 包裹；确认全部回复到齐的汇报才不带，拿不准就带。
   - **为什么**：阶段性汇报写得太像总结报告，用户不细看会以为任务全部完成（曾因此在等回执期间差点关掉会话）。

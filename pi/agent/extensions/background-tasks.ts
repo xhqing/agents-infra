@@ -32,7 +32,7 @@
  *
  * 与全局 agent-wait-banner 扩展联动：后台任务运行期间通过 pi.events 发
  * `agent-wait-banner:activity`（`{ source: "background-tasks", active }`），
- * 会话界面 footer 以红色字体显示 `background tasks still running, please wait`；
+ * 会话界面 footer 以红色字体显示 `background tasks still running, please wait!`；
  * 全部任务结束即撤。
  */
 import { execFileSync } from "node:child_process";
@@ -212,7 +212,7 @@ export default function backgroundTasks(pi: ExtensionAPI) {
 
 	// ---- 与全局 agent-wait-banner 扩展联动 ----
 	// 后台任务运行期间，会话界面（footer 状态行）显示
-	// `background tasks still running, please wait`（红色字体；状态栏文案统一英文），
+	// `background tasks still running, please wait!`（红色字体；状态栏文案统一英文），
 	// 避免用户误以为会话已空闲而关掉窗口。
 	// 协议：pi.events 事件 `agent-wait-banner:activity`，载荷 { source, active }。
 	const ACTIVITY_EVENT = "agent-wait-banner:activity";
