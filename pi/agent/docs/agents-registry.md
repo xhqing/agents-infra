@@ -6,7 +6,7 @@
 
 ## 智能体命名注册表（避免重名 + 跨 agent 推荐）
 
-下列是已存在的智能体。**新起名称前先查此表，全局不可重复**（项目名规则：**Agent 项目一律 `<职责>-agent`**——全小写、连字符、前缀尽可能简单且一眼看得出职责，如 `assistant-agent` / `quant-agent`；2026-11-09 用户立。非 Agent 项目仍按「尽可能简单、能体现职责」起名，如 `vscode-copy-anywhere`）。名称（人格名）另行登记，与项目名是两回事。执行任务时，若发现某子任务更适合另一个 agent，应主动推荐 / 移交给它。
+下列是已存在的智能体。**新起名称前先查此表，全局不可重复**（项目名规则：**Agent 项目一律 `<职责>-agent`**——全小写、连字符、前缀尽可能简单且一眼看得出职责，如 `assistant-agent` / `quant-agent`；2026-11-09 用户立。非 Agent 项目仍按「尽可能简单、能体现职责」起名，如 `macmini-tmux`）。名称（人格名）另行登记，与项目名是两回事。执行任务时，若发现某子任务更适合另一个 agent，应主动推荐 / 移交给它。
 
 | 名称 | 项目（仓库） | 职称 Title | 主要职责 |
 |---|---|---|---|
@@ -20,7 +20,7 @@
 | **Victor** | trading-agent | 日内交易员 | 信号：港股 / 美股盘中盯盘 → 分析标的 + 计算仓位与止损 → 发出交易信号（信号模式，不下单，人工执行） |
 | **Mark** | quant-agent | 量化策略师 | 量化策略：设计可回测的交易策略代码 → 历史回测标定可信度（离线开发，不盯盘不下单）；2026-10-17 由 Markowitz 更名为 Mark（取自现代投资组合理论之父 Harry Markowitz 的常用名） |
 | **Anvil** | BackendEngineerAgent | 后端开发工程师 | 后端：负责所有后端开发工作（服务端逻辑 / API / 数据库 / 系统架构 / 桥接服务），目前在手 CC-BRIDGE（Claude Code 上游桥接框架），独立于销售流水线 |
-| **Atlas** | dev-agent | 全栈开发工程师 | 全栈：负责横跨前后端的完整开发（前端界面 / 后端服务 / 构建发布工程化），目前在手 ghostty-launcher、codef、pi-harness、ghostty、mp4-player、XPilot 等项目（详见下方映射表），独立于销售流水线 |
+| **Atlas** | dev-agent | 全栈开发工程师 | 全栈：负责横跨前后端的完整开发（前端界面 / 后端服务 / 构建发布工程化），目前在手 pi-harness、ghostty、cmux、turn-diff、XPilot、herdr-core 等项目（详见下方映射表），独立于销售流水线 |
 | **Ada** | NeuralCoreAgent | AI 算法工程师 | 算法：设计 / 迭代 / 评测深度推理引擎（目前在手 AgentCortex——Infinite / Rapid / Incisive 三套推理引擎规则 + 评测体系），独立于销售流水线 |
 | **Hopkins** | apply-agent | 投递转化率优化师 | 工作接单全链路（专门负责：找单找岗、投递、转化一条龙，原由 Kit 承接）——任务池投标与招聘平台求职（电鸭、BOSS直聘等）同为并行接单策略、同属一条投递漏斗：投递材料工程（接单的标书 + 求职的简历与打招呼话术，模板库 + 单变量 A/B 测试）、漏斗追踪（投递 → 回应 → 沟通 / 面试 → 成单 / offer）、转化率归因、报价与薪资策略测试、渠道淘汰（多渠道数据触发不凭感觉）；名字取自「科学广告之父」Claude Hopkins（简历即自我广告、话术即文案、漏斗归因即本行），直属用户、不属任何小组（工作接单，单人）；项目原名 BidOptimizerAgent |
 | **Justin** | LegalAgent | 法务Agent | 法务：负责整个团队所有跟合同和收款相关的事项——合同起草审查、收款结构设计（分期付款）、交易对手尽调、证据链留存、纠纷应对、合规备忘；名字取自编纂《民法大全》的查士丁尼大帝，直属用户、不属任何小组（纯法务，跨组服务全部小组；财务职能暂时空缺） |
@@ -32,7 +32,7 @@
 
 **① 判定——一个项目是不是 Agent 项目，只看 `README.md` 的 `Type` 徽章**：值是 `AI Agent`（shields.io 形如 `![](https://img.shields.io/badge/Type-AI%20Agent-FF1493)`；带 `.svg`、`?style=…`、包在 `<img>` 或 Markdown 链接里都算同一枚）就是 Agent 项目；值是 `Project` / `Cli` / `pi extension` / `VSCode Extension` 等任何其它值的，都**不是**。
 
-**② 命名——Agent 项目的名字一律 `<职责>-agent`**：全小写、连字符、前缀尽可能简单且一眼看得出职责（如 `assistant-agent` / `quant-agent` / `social-agent` / `trading-agent` / `apply-agent`）。非 Agent 项目不受此约束，仍按「尽可能简单、体现职责」起名（如 `vscode-copy-anywhere`、`ark-key-pool`）；不为凑后缀加字，也不为求短而丢语义（`README.md` 压成 `R.md` 这种是过度简化）。
+**② 命名——Agent 项目的名字一律 `<职责>-agent`**：全小写、连字符、前缀尽可能简单且一眼看得出职责（如 `assistant-agent` / `quant-agent` / `social-agent` / `trading-agent` / `apply-agent`）。非 Agent 项目不受此约束，仍按「尽可能简单、体现职责」起名（如 `macmini-tmux`、`ark-key-pool`）；不为凑后缀加字，也不为求短而丢语义（`README.md` 压成 `R.md` 这种是过度简化）。
 
 - **为什么这么定**（两次修订的经过）：2026-11-09 用户先把总经理助理项目从 `ExecutiveAssistantAgent` 改名为 `assistant`（理由是项目名只求简单、性质由 README 声明）；随即改口定稿——**名字里要带 agent**，于是正式规定 `<职责>-agent`、全小写。结论：名字既要不啰嗦（`<职责>-agent` 够短），又要一眼分类（后缀标出这是 Agent 项目）；性质仍由徽章声明，不拿名字当判据。
 - **存量项目**：仍叫 `XxxAgent`（大驼峰）的 Agent 项目，**由用户逐个项目指定新名后再改**；不要自作主张批量改名——GitHub 仓库名、本地目录、跨仓库引用、私有目录、名册、会话 cwd、launchd 路径都是连锁改动，成本高、必须用户点头。
@@ -97,15 +97,11 @@
 | Agent 项目 | 子项目（仓库） | 说明 |
 |---|---|---|
 | BackendEngineerAgent（Anvil） | CC-BRIDGE | Claude Code 上游桥接框架（Node.js） |
-| dev-agent（Atlas） | ghostty-launcher | VSCode 状态栏一键唤起外部 Ghostty 终端的扩展（在跑激活已有窗口 / 未跑带工作区目录启动，零依赖、仅 macOS；2026-12-09 起不再维护，仅存档） |
-| dev-agent（Atlas） | codef | 全屏打开 VSCode 的 CLI 小工具（code + 自动全屏 + 目标窗口置顶，bash + osascript、仅 macOS；开发目录 ~/Developer/codef，生产副本部署在 ~/.local/bin/，发版后安装、禁止软链） |
 | dev-agent（Atlas） | pi-harness | Pi agent harness 独立分叉仓库（TypeScript monorepo：coding agent CLI / agent 运行时 / 统一多供应商 LLM API / TUI 组件库），2026-09-19 起与原上游 earendil-works/pi 断开 fork 关系，自主维护演进；GitHub 仓库与本地目录均为 `pi-harness`（2026-10-18 改名、2026-10-23 本地目录同步改名） |
 | dev-agent（Atlas） | ghostty | Ghostty 终端的独立分叉仓库（2026-09-20 起与原上游 ghostty-org/ghostty 断开 fork 关系、自主演进；当前为 v1.3.1 基线 + 「Cmd+V 粘贴剪贴板图片为临时文件路径」补丁，GitHub Actions 云构建） |
 | dev-agent（Atlas） | cmux | cmux 终端（基于 Ghostty 内核的 macOS 终端，面向 AI coding agents）的**自建分叉仓库**（`github.com/xhqing/cmux`，fork 自 manaflow-ai/cmux，2026-10-31 建立、由 Atlas 负责）：不等上游把关闭确认类改动合并，按我们自己的偏好改（关闭带运行进程的工作区 / 标签页不再强制确认），以「上游 release tag 为基线 + 最小补丁」的方式持续同步上游 |
 | dev-agent（Atlas） | turn-diff | 看「这一轮 AI 改了什么」的 pi 扩展 + 命令行：每轮记 git 基线、轮次结束算增量并落盘，`/turn-diff` 与 `turn-diff` 随时读（项目 `~/Developer/turn-diff`；2026-11-07 由 diff-view 更名并把范围收敛为「只做本轮 diff」，cmux 面板能力已移除） |
-| dev-agent（Atlas） | mp4-player | VSCode 视频播放扩展（上游 Brodazz/mp4-player 的独立仓库：编辑器标签页内带音频播放视频，内置 ffmpeg WebAssembly 做音频解码与格式转码；2026-10-09 移交 Atlas，开发目录 ~/Developer/mp4-player；2026-12-09 起不再维护，仅存档） |
 | assistant-agent（Kit） | xhqing | 用户 GitHub 个人主页仓库 |
-| assistant-agent（Kit） | vscode-copy-anywhere | 让 VSCode 资源管理器里复制的文件能粘到任意 App 的 macOS 后台小工具（Finder / 微信 / 浏览器上传框等；后台把 VSCode 私有剪贴板格式转成系统格式；2026-10-08 建立、2026-10-09 登记；2026-10-30 由 `copybridge` 改名为现名——原名看不出用途；2026-12-09 停用归档：launchd 服务已停、plist 改名 .disabled） |
 | assistant-agent（Kit） | ark-key-pool | pi 的火山方舟 Agent Plan 多 Key 自动切换扩展（不同账号的 Key 组成池，额度耗尽 / Key 失效自动切下一个，冷却跨进程共享；项目 `~/Developer/ark-key-pool`，2026-10-22 建立；已开源 github.com/xhqing/ark-key-pool（2026-10-22，v0.1.0）） |
 | assistant-agent（Kit） | macmini-tmux | 在 Mac mini 上方便使用 tmux 的 CLI 封装（`macmini tmux` 不带参数时每次新开会话、名字自动递增 `session#N`；`-s` 按名字接上 / 新建、`-a` 接回最近会话、`-l` 列表；另可透传任意命令到 macmini；项目 `~/Developer/macmini-tmux`，2026-10-29 建立；已开源 github.com/xhqing/macmini-tmux（2026-10-29，v0.1.0）） |
 | assistant-agent（Kit） | agents-infra | 全团队通用能力底座的开源出口（沿革：CapabilityManagerAgent → 2026-11-05 降级为普通项目并更名 TeamToolkit → 2026-11-11 更名为 agents-infra）：`pi/agent/` 逐字节镜像全局 `~/.pi/agent/`（本机单 pusher 发布，见 `docs/capability-sync.md`；2026-11-16 起发布机从 macmini 迁回本机）；`apps/` 是承载 agent 会话的终端 App（ghostty、cmux）配置的**镜像**——权威源是 `~/.config/…` 下的生效文件，`publish.sh` 收集、`install.sh` 部署、不建软链（2026-11-16 由 dotfiles 项目整体迁入并改为镜像制） |
