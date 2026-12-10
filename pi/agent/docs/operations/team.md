@@ -7,7 +7,7 @@
 
 **统一身份**：团队只有一个身份 `pi`、一套全局规则（本文件）、一套工具（skills / extensions / patch）——**架构上没有「第二套配置目录」这回事**。仓库怎么开发由**可见性**判定：公开仓库走 GitHub 服务端（PR + CI + branch protection），私有仓库走本地门禁（`pa-merge.sh` + 全局 git 钩子），见 `~/.pi/agent/docs/workflows/git.md`「开发流程」第 5 条。私有项目与公开项目共用同一份注册表、名册、镜像与技能，唯一区别是业务内容不外泄，对外只写「项目名 + 链接」。沿革与退役记录见 `~/.pi/agent/docs/pi-alt-team.md`。
 
-团队共有 8 个 agent（两个小组 + 直属岗位），口径与 `docs/agents-registry.md` 的智能体命名注册表行数一致（已注销的 agent 见该文档「已除名的 Agent」节）。涉及以下场景时**先读对应文档再动手**（权威源在全局 `~/.pi/agent/docs/`，agents-infra 仓库的 `pi/agent/`（docs / skills / patch / AGENTS.md / extensions）为逐字节一致的开源镜像）：
+团队共有 6 个 agent（两个小组 + 直属岗位），口径与 `docs/agents-registry.md` 的智能体命名注册表行数一致（已注销的 agent 见该文档「已除名的 Agent」节）。涉及以下场景时**先读对应文档再动手**（权威源在全局 `~/.pi/agent/docs/`，agents-infra 仓库的 `pi/agent/`（docs / skills / patch / AGENTS.md / extensions）为逐字节一致的开源镜像）：
 
 - **新建 Agent 项目**：先读 `~/.pi/agent/docs/agents-registry.md`（名称查重 + 分组位置）与 `~/.pi/agent/docs/new-agent-scaffold.md`（命名规则（**Agent 项目一律 `<职责>-agent` 全小写、连字符**，Non-agent 项目按「尽可能简单、体现职责」；项目是不是 Agent 项目看 README 的 `Type` 徽章是否为 `AI Agent`）、脚手架清单、README / logo / 徽章规范、`.gitignore` 必含项、开源到 GitHub 流程、双语 README 同步细则）。新建时向注册表追加新 agent 行**免确认**（仅限追加，不改已有行）。
 - **跨 agent 移交 / 推荐子任务**：读 `~/.pi/agent/docs/agents-registry.md`（注册表：名称、项目、职责、团队分组）。

@@ -13,9 +13,7 @@
 | **Kit** | assistant-agent | 总经理助理 | 通用助手：用户的第一助理、团队多面手，几乎任何事务都接得住（不分组、直属用户；找单找岗接活归 Hopkins）。**2026-10-31 起接管原电脑管家（Alfred / DeviceStewardAgent）的职责**：本地电脑 / 远程服务器 / 云电脑的资源监控与管理建议（进程 / 内存 / 存储治理） |
 | **Victor** | trading-agent | 日内交易员 | 信号：港股 / 美股盘中盯盘 → 分析标的 + 计算仓位与止损 → 发出交易信号（信号模式，不下单，人工执行） |
 | **Mark** | quant-agent | 量化策略师 | 量化策略：设计可回测的交易策略代码 → 历史回测标定可信度（离线开发，不盯盘不下单）；2026-10-17 由 Markowitz 更名为 Mark（取自现代投资组合理论之父 Harry Markowitz 的常用名） |
-| **Anvil** | BackendEngineerAgent | 后端开发工程师 | 后端：负责所有后端开发工作（服务端逻辑 / API / 数据库 / 系统架构 / 桥接服务），目前在手 CC-BRIDGE（Claude Code 上游桥接框架） |
 | **Atlas** | dev-agent | 全栈开发工程师 | 全栈：负责横跨前后端的完整开发（前端界面 / 后端服务 / 构建发布工程化），目前在手 pi-harness、ghostty、cmux、turn-diff、XPilot、herdr-core 等项目（详见下方映射表） |
-| **Ada** | NeuralCoreAgent | AI 算法工程师 | 算法：设计 / 迭代 / 评测深度推理引擎（目前在手 AgentCortex——Infinite / Rapid / Incisive 三套推理引擎规则 + 评测体系） |
 | **Hopkins** | apply-agent | 投递转化率优化师 | 工作接单全链路（专门负责：找单找岗、投递、转化一条龙，原由 Kit 承接）——任务池投标与招聘平台求职（电鸭、BOSS直聘等）同为并行接单策略、同属一条投递漏斗：投递材料工程（接单的标书 + 求职的简历与打招呼话术，模板库 + 单变量 A/B 测试）、漏斗追踪（投递 → 回应 → 沟通 / 面试 → 成单 / offer）、转化率归因、报价与薪资策略测试、渠道淘汰（多渠道数据触发不凭感觉）；名字取自「科学广告之父」Claude Hopkins（简历即自我广告、话术即文案、漏斗归因即本行），直属用户、不属任何小组（工作接单，单人）；项目原名 BidOptimizerAgent |
 | **Gatsby** | social-agent | 社媒运营官 | 社媒矩阵：运营群主本人的社媒账号矩阵——YouTube（横向长视频 + 纵向中短视频）/ 小红书（图文 + 纵向中短视频）/ 公众号 / 小绿书（公众号贴图）/ 视频号（纵向中短视频）/ 微信社群 / 个人微信朋友圈；社群的运营理念与方法（群规迭代、新人欢迎流程、话题日历、内容整理、运营复盘）由 Gatsby 主导产出，群主为辅助、引导和执行角色（微信内一切操作由群主落地）；名字取自《了不起的盖茨比》的传奇派对主人 Jay Gatsby，不分组、直属用户（2026-10-14 由「社群运营官」升级为「社媒运营官」；项目名 2026-10-15 由 CommunityManagerAgent 更名为 social-agent） |
 
@@ -30,13 +28,13 @@
 - **为什么这么定**（两次修订的经过）：2026-11-09 用户先把总经理助理项目从 `ExecutiveAssistantAgent` 改名为 `assistant`（理由是项目名只求简单、性质由 README 声明）；随即改口定稿——**名字里要带 agent**，于是正式规定 `<职责>-agent`、全小写。结论：名字既要不啰嗦（`<职责>-agent` 够短），又要一眼分类（后缀标出这是 Agent 项目）；性质仍由徽章声明，不拿名字当判据。
 - **存量项目**：仍叫 `XxxAgent`（大驼峰）的 Agent 项目，**由用户逐个项目指定新名后再改**；不要自作主张批量改名——GitHub 仓库名、本地目录、跨仓库引用、私有目录、名册、会话 cwd、launchd 路径都是连锁改动，成本高、必须用户点头。
 - **Agent 项目必须挂徽章**：注册表里登记为 Agent 的项目，`README.md` 一律要有 `Type-AI Agent` 徽章（新建时按 `docs/new-agent-scaffold.md` 的徽章规范挂上；缺的算数据错误）。
-- **工具读哪里**：`agent_call` / `agent_wake` 的目录校验在启动时读**本文件的两张表**（为一次校验去读 8 个仓库的 README 太重），因此「改名 / 改性质」= 同时改 README、本文件登记、`xhqing` 名册三处，必须一致。`patch/roster-sync/roster-sync-check.py` 会逐个校验注册表里的 Agent 项目是否真有 `Type-AI Agent` 徽章，缺则报错。
+- **工具读哪里**：`agent_call` / `agent_wake` 的目录校验在启动时读**本文件的两张表**（为一次校验去读 6 个仓库的 README 太重），因此「改名 / 改性质」= 同时改 README、本文件登记、`xhqing` 名册三处，必须一致。`patch/roster-sync/roster-sync-check.py` 会逐个校验注册表里的 Agent 项目是否真有 `Type-AI Agent` 徽章，缺则报错。
 
 ## 团队分组
 
-整个团队按涉及领域分为两个小组：**投资与交易小组**（Mark 量化策略研发与回测标定，Victor 日内盯盘发信号）、**基础设施小组**（Anvil 纯服务端项目；Atlas 横跨前后端的完整项目及偏前端 / TUI / 客户端侧的工作，并负责其名下子项目的测试与回归防护网——Anvil 与 Atlas 分工协作；Ada 负责全团队推理引擎的设计与评测，为所有 agent 的思考能力供底）。**Kit（总经理助理）不分组、不属于任何小组**——用户的第一助理、团队多面手，几乎任何事务都接得住（工作接单整体归 Hopkins）。**Gatsby（社媒运营官，2026-10-14 由「社群运营官」升级）同样不分组、直属用户**——运营群主本人的社媒账号矩阵（YouTube / 小红书 / 公众号 / 小绿书 / 视频号 / 微信社群 / 个人微信朋友圈），理念方法由 Gatsby 出、执行由群主落地（微信内一切操作）。每个 agent 的名称同时写在其项目 README 里。
+整个团队按涉及领域分为两个小组：**投资与交易小组**（Mark 量化策略研发与回测标定，Victor 日内盯盘发信号）、**基础设施小组**（Atlas 横跨前后端的完整项目及偏前端 / TUI / 客户端侧的工作，并负责其名下子项目的测试与回归防护网）。**Kit（总经理助理）不分组、不属于任何小组**——用户的第一助理、团队多面手，几乎任何事务都接得住（工作接单整体归 Hopkins）。**Gatsby（社媒运营官，2026-10-14 由「社群运营官」升级）同样不分组、直属用户**——运营群主本人的社媒账号矩阵（YouTube / 小红书 / 公众号 / 小绿书 / 视频号 / 微信社群 / 个人微信朋友圈），理念方法由 Gatsby 出、执行由群主落地（微信内一切操作）。每个 agent 的名称同时写在其项目 README 里。
 
-**2026-12-10 变更**：数字产品销售小组整体解散——Scout / Wright / Mason / Buzz / Vendy / Echo 六个 agent 与法务 Justin 一并从注册表移除（见「已除名的 Agent」节）。
+**2026-12-10 变更**：数字产品销售小组整体解散——Scout / Wright / Mason / Buzz / Vendy / Echo 六个 agent 与法务 Justin 一并从注册表移除（见「已除名的 Agent」节）；同日晚些时候第二批再移除 Anvil（BackendEngineerAgent）与 Ada（NeuralCoreAgent）及名下子项目。
 
 ## 新建 Agent 时自动维护注册表（免确认）
 
@@ -91,7 +89,6 @@
 
 | Agent 项目 | 子项目（仓库） | 说明 |
 |---|---|---|
-| BackendEngineerAgent（Anvil） | CC-BRIDGE | Claude Code 上游桥接框架（Node.js） |
 | dev-agent（Atlas） | pi-harness | Pi agent harness 独立分叉仓库（TypeScript monorepo：coding agent CLI / agent 运行时 / 统一多供应商 LLM API / TUI 组件库），2026-09-19 起与原上游 earendil-works/pi 断开 fork 关系，自主维护演进；GitHub 仓库与本地目录均为 `pi-harness`（2026-10-18 改名、2026-10-23 本地目录同步改名） |
 | dev-agent（Atlas） | ghostty | Ghostty 终端的独立分叉仓库（2026-09-20 起与原上游 ghostty-org/ghostty 断开 fork 关系、自主演进；当前为 v1.3.1 基线 + 「Cmd+V 粘贴剪贴板图片为临时文件路径」补丁，GitHub Actions 云构建） |
 | dev-agent（Atlas） | cmux | cmux 终端（基于 Ghostty 内核的 macOS 终端，面向 AI coding agents）的**自建分叉仓库**（`github.com/xhqing/cmux`，fork 自 manaflow-ai/cmux，2026-10-31 建立、由 Atlas 负责）：不等上游把关闭确认类改动合并，按我们自己的偏好改（关闭带运行进程的工作区 / 标签页不再强制确认），以「上游 release tag 为基线 + 最小补丁」的方式持续同步上游 |
@@ -102,8 +99,6 @@
 | assistant-agent（Kit） | agents-infra | 全团队通用能力底座的开源出口（沿革：CapabilityManagerAgent → 2026-11-05 降级为普通项目并更名 TeamToolkit → 2026-11-11 更名为 agents-infra）：`pi/agent/` 逐字节镜像全局 `~/.pi/agent/`（本机单 pusher 发布，见 `docs/capability-sync.md`；2026-11-16 起发布机从 macmini 迁回本机）；`apps/` 是承载 agent 会话的终端 App（ghostty、cmux）配置的**镜像**——权威源是 `~/.config/…` 下的生效文件，`publish.sh` 收集、`install.sh` 部署、不建软链（2026-11-16 由 dotfiles 项目整体迁入并改为镜像制） |
 | dev-agent（Atlas） | XPilot | Xray-core 节点管理 CLI（Python）：代理节点真实流量测速与连通性检测 → 自动选路（纯延迟 / 纯带宽 / 混合）→ 故障转移 → 订阅刷新（2026-10-26 由 NetOpsAgent / Hermes 移交 Atlas，原负责 Agent 已注销） |
 | dev-agent（Atlas） | herdr-core | 持久终端运行时 `hc`（Rust）的**自建分叉仓库**（`github.com/xhqing/herdr-core`，2026-12-04 建立，fork 自 `herdrdev/herdr-core`、由 Atlas 接手）：程序跑在可随时 attach/detach 的终端里，支持跨机调度与 agent 间发消息、等待、状态回报；与上游保持同步、按我们的需要叠加改动 |
-| NeuralCoreAgent（Ada） | AgentCortex | 深度推理引擎规则集（三套推理引擎：Infinite / Rapid / Incisive） |
-| NeuralCoreAgent（Ada） | ToolCallingRules | LLM 工具调用规则集（2026-11-02 按「团队项目一律 public」由私有改公开并锁 main；22 条规则 / 7 类，注入 system prompt 以减少 function calling 的参数格式错误与不安全重试、提升调用准确率；PolyForm-Noncommercial；2026-10-31 用户决定由 Ada 接手负责，此前是未登记的历史独立项目） |
 | trading-agent（Victor） | TradingProofs | 交易数学的 Lean 4 + Mathlib 机器可验证证明（从固定比例下注的累计收益率推导开始，覆盖强数定律指数增长率 / 凯利最优 f\* /「两倍凯利」边界；与实盘执行完全隔离，2026-10-11 立项） |
 | social-agent（Gatsby） | blog | 个人博客「藏经阁」（docsify 站点，<https://xhqing.github.io/blog>；GitHub Pages 直接从 `main` 的 `docs/` 发布）。**2026-11-11 由 Kit（assistant-agent）移交 Gatsby**，同日从「已退役子项目」名单里恢复为活跃。内容双通道：手写，加上从 social-agent 的 `docs/articles/` 每 10 分钟自动同步——**不看写完没写完**，源仓库什么状态博客就什么状态；同步产物带 `<!-- source: … -->` 标记，机器人跑完自检后直推 `main`（用过 `GITHUB_TOKEN` 建 PR 触发不了别的 workflow，所以不走 PR） |
 | quant-agent（Mark） | NewsScoreStudy | 私有子项目（2026-11-12 重新登记）；只列名与链接，不介绍内容 |
@@ -116,6 +111,7 @@
 
 > **Mark（quant-agent）名下的仓库构成（2026-11-23）**：Intraday / Swing / gridtrader 于**2026-11-08 并入** Mark 仓库成为三个目录（squash 成单个提交），又于**2026-11-23 按用户要求抽回为独立仓库**——两段历史都在三个仓库各自的提交记录里，不需要再去外部存档找。另有私有子项目 **NewsScoreStudy**、**hyperliquid-research-trial**、**market-data-backup**（独立 private 仓库；前两个只列名与链接、不介绍内容）。
 
+- **已除名的 Agent（2026-12-10 用户决定，第二批）**：**Anvil**（BackendEngineerAgent，后端开发工程师）与 **Ada**（NeuralCoreAgent，AI 算法工程师）。用户原话：「这几个项目也从注册表中移除」。名下子项目 **CC-BRIDGE**、**AgentCortex**、**ToolCallingRules** 一并从映射表与名册解绑——不再属于任何 Agent，按「无主项目禁止入队」规则移出团队（GitHub 仓库保留为存档，不删）。职责无指定接替者；项目本体退役、不再作为活跃 Agent 维护。本地目录（`~/Developer/` 下同名目录）仍在盘上，按处理口径应删除，待用户确认后执行。
 - **已除名的 Agent（2026-12-10 用户决定，规模最大的一批）**：**Justin**（LegalAgent，法务Agent）与**数字产品销售小组全部六个 agent**——**Scout**（ProductStrategistAgent）、**Wright**（ProductProducerAgent）、**Mason**（SiteBuilderAgent）、**Buzz**（GrowthMarketerAgent）、**Vendy**（DigiVendAgent）、**Echo**（DataAnalystAgent）。用户原话：「这些项目全部从注册表中移除」。数字产品销售流水线随之整体解散，团队分组由三个小组变为两个；法务与合同收款职责暂无指定接替者，相关事务由用户本人把关。七个项目本体退役、不再作为活跃 Agent 维护，GitHub 仓库保留为存档；本地目录（`~/Developer/` 下同名目录）仍在盘上，按「除名 agent 的本地副本处理口径」应删除，待用户确认后执行。
 - **已注销 / 已退役的 Agent**：**Hermes**（NetOpsAgent，2026-10-26 用户决定）——原网络运维管理员，唯一子项目 XPilot 已移交 Atlas（dev-agent），项目本体退役、不再作为活跃 Agent 维护（GitHub 仓库 `xhqing/NetOpsAgent` 保留为存档；本地目录已于 2026-10-31 按用户要求删除）。
 - **已除名的 Agent（2026-11-18 用户决定）**：**cuAgent**（cuAgent，电脑操作员）——用户要求「取消 cuAgent 这个智能体，从名单中撤销」，同时把 **computer-use 能力装进 pi 全局**（`~/.pi/agent/mcp-adapter.json` 的 `open-computer-use` + `extensions/computer-use-guard.ts`）。职责移交方式：**能力上收到全局层**——任何 agent 都能用，规则改为「**本机使用需用户当次授权、macmini 直接可用**」（2026-11-18 用户立，详见全局 `AGENTS.md` 的「电脑操作（computer-use）」节）。项目本体退役、不再作为活跃 Agent 维护，GitHub 仓库 `xhqing/cuAgent` 保留为存档；原项目级 `.mcp.json` 与 `.pi/extensions/computer-use-guard.ts` 由项目自行清理。
