@@ -66,7 +66,7 @@
 
 AI 对 git 暂存区（staging area / index）**自主能做的只有只读查询**（`git status`、`git diff --cached`、`git log`、`git ls-files`、`git stash list` 等）。此外两层铁律：
 
-1. **commit 需用户明确授权（2026-09-21 修订：不论哪个分支、哪个 worktree、哪条流程，commit 动作一律须用户明确授权）**，明确授权仅五种形式：① 用户主动发起 `/commit`；② 用户当轮消息明确授权 commit（如明确说「授权 commit」「这个 commit 可以提交」——AI 主动列命令后用户点头不算明确授权）；③ `/add` 预检完全干净后的自动衔接（2026-10-01 用户立：预检结果「至少 1 个文件加入暂存区 + 需人工过目 0 个 + 不建议入库 0 个」时，当次 `/add` 的授权自动延伸到 `git commit` + `git push`，由 add skill 直接进入 commit skill 完整流程——含其第 10 步的自动发版链（未 bump 时自动 `/bump` → `/add` → `/commit` → `/release`），2026-10-02 起（2026-11-25 起：自最新 tag 以来 main 上有 fix / feat 前缀的提交就触发，不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 与纯文档 / chore 类不发版；工具强制 `release-on-fix-feat.ts`，不许询问用户）；`/add` 的来源含用户输入与 bump skill 自动衔接）；④ **跨会话委派**（2026-10-04 用户立）：其它 agent 发现本仓库有待提交内容时，可 `agent_call` 本会话、由本会话按自身 skill 流程（`/add` → `/commit`）提交——用户原话「每次检查到或者得知其它 Agent 的仓库有需要 commit 的内容就自动 call 这个 agent 使用 /add skill 或 /commit skill 处理一下，不要每次都问我」）。口头泛指令「提交一下」「commit 吧」不算**单次**明确授权（但仍受下条常设授权约束）；⑤ **常设授权（2026-10-04 用户立）**：工作区 / 暂存区有待提交内容即**直接按 skill 流程提交**，无需逐次询问（用户原话「下次工作区或暂存区有待提交的内容就直接触发 /add 或者 /commit 提交，不用问我」——授权的是流程，敏感扫描 / 人工过目等安全阀照常生效）。，不得执行。已配套工具强制：git-commit-guard（pi 端 `~/.pi/agent/extensions/git-commit-guard.ts`）对无 `# AI_AUTHORIZED_COMMIT` 标记的 `git commit` 一律 deny；标记只在上述五种明确授权场景使用（`/commit` skill 的串联命令、用户当轮明确授权后、`/add` 预检完全干净后的自动衔接命令、跨会话委派命令、常设授权下的自动提交），其余场景一律不带。commit 后暂存区清空是固有行为，不算对暂存区的增删改。
+1. **commit 需用户明确授权（2026-09-21 修订：不论哪个分支、哪个 worktree、哪条流程，commit 动作一律须用户明确授权）**，明确授权仅五种形式：① 用户主动发起 `/commit`；② 用户当轮消息明确授权 commit（如明确说「授权 commit」「这个 commit 可以提交」——AI 主动列命令后用户点头不算明确授权）；③ `/add` 预检完全干净后的自动衔接（2026-10-01 用户立：预检结果「至少 1 个文件加入暂存区 + 需人工过目 0 个 + 不建议入库 0 个」时，当次 `/add` 的授权自动延伸到 `git commit` + `git push`，由 add skill 直接进入 commit skill 完整流程——含其第 10 步的自动发版链（未 bump 时自动 `/bump` → `/add` → `/commit` → `/release`），2026-10-02 起（2026-11-25 起：自最新 tag 以来 main 上有 fix / feat 前缀的提交就触发，不再判「核心功能」；`fix(ci)` / `fix(test)` 这类只改流水线与测试的 scope 与纯文档 / chore 类不发版；工具强制 `release-on-fix-feat.ts`，不许询问用户）；`/add` 的来源含用户输入与 bump skill 自动衔接）；④ **跨会话委派**（2026-10-04 用户立）：其它 agent 发现本仓库有待提交内容时，可 `agent_call` 本会话、由本会话按自身 skill 流程（`/add` → `/commit`）提交——用户原话「每次检查到或者得知其它 Agent 的仓库有需要 commit 的内容就自动 call 这个 agent 使用 /add skill 或 /commit skill 处理一下，不要每次都问我」）。口头泛指令「提交一下」「commit 吧」不算**单次**明确授权（但仍受下条常设授权约束）；⑤ **常设授权（2026-10-04 用户立）**：工作区 / 暂存区有待提交内容即**直接按 skill 流程提交**，无需逐次询问（用户原话「下次工作区或暂存区有待提交的内容就直接触发 /add 或者 /commit 提交，不用问我」——授权的是流程，敏感扫描 / 人工过目等安全阀照常生效）。已配套工具强制：git-commit-guard（pi 端 `~/.pi/agent/extensions/git-commit-guard.ts`）对无 `# AI_AUTHORIZED_COMMIT` 标记的 `git commit` 一律 deny；标记只在上述五种明确授权场景使用（`/commit` skill 的串联命令、用户当轮明确授权后、`/add` 预检完全干净后的自动衔接命令、跨会话委派命令、常设授权下的自动提交），其余场景一律不带。commit 后暂存区清空是固有行为，不算对暂存区的增删改。
 2. **对暂存区的删、改（含移动）一律禁止，无论是否授权**：删 = `git rm --cached` / `git reset HEAD <file>` / `git restore --staged <file>` / 影响暂存区的 reset（`--hard` / `--mixed` / 默认）；改 / 移动 = `git mv` 及任何会改变暂存区现有内容的命令。即便用户授权了某次 git 操作，只要它改动暂存区已有内容仍禁止——暂存区已有内容完全由用户把关。
 3. **git add（暂存区「增」）经 add skill 授权例外放行（2026-09-22 修订，原为「无论是否授权一律禁止」）**：用户触发 `/add`（或当轮明确要求 add）= 授权当次执行 add skill 的预检分流——gitleaks 工具扫描 + AI 语义扫描双层预检，干净的文件由 AI 执行 `git add` 加入暂存区，可疑 / 高风险文件留在工作区输出人工过目清单；bump skill 改完版本号文件后的自动衔接同此授权（2026-10-02 起）；用户口头确认「没问题，add」= 当轮授权 add 对应文件。授权范围仅限「预检通过的干净文件 + 用户确认过的文件」，且 add skill 对暂存区已有内容**只增不改**（不动第 2 条红线）。背景：原「暂存区完全由用户亲自 git add 把关」升级为「工具确定性扫描 + AI 语义扫描双引擎预检 + 可疑项人工确认」，把关方式升级而非取消。
 
@@ -83,7 +83,7 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 
 ## 「发布」「最新版」默认指 GitHub Release
 
-用户提到「发布」「发版」「最新版」「升级到最新版」等且**未指明渠道**时，**默认指 GitHub Release**（tag + Release 及其 vsix / 二进制等产物），不是 VSCode Marketplace、也不是 Open VSX。**适用范围只限用户自己的项目**（目前只发 GitHub Release）；别人的项目按其实际发布渠道（Marketplace / Open VSX / 官网）判断，不默认往 GitHub Release 靠。用户明确指定渠道时按指定的来。升级已安装扩展：`gh release view -R <owner>/<repo>` 看最新 tag 与 assets → 下载 vsix → `code --install-extension <vsix> --force`。**注（2026-11-09）：VSCode 已退役，这条升级路径只在用户明确要求维护 VSCode 扩展时走；团队日常环境是 cmux，见「工作环境：cmux 优先，VSCode 退役」节。**
+用户提到「发布」「发版」「最新版」「升级到最新版」等且**未指明渠道**时，**默认指 GitHub Release**（tag + Release 及其 vsix / 二进制等产物），不是 VSCode Marketplace、也不是 Open VSX。**适用范围只限用户自己的项目**（目前只发 GitHub Release）；别人的项目按其实际发布渠道（Marketplace / Open VSX / 官网）判断，不默认往 GitHub Release 靠。用户明确指定渠道时按指定的来。**VSCode 已退役，不存在「下载 vsix 安装扩展」的日常路径。**
 
 ## 提交、发版与 CHANGELOG
 
@@ -135,7 +135,6 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 - **范围**：Claude Code（`~/.claude/`、`CLAUDE.md`、`.claude/` 目录、CC 钩子）、CodeBuddy、Codex、DeepSeek Harness 以及将来任何非 pi 的 harness，一律不在维护范围内。
 - **规则只落 pi 端**：新规矩写进 `~/.pi/agent/`（`AGENTS.md` / `docs/` / `skills/` / `extensions/` / `patch/`），**不为其它 harness 写或改任何钩子、配置、规则副本**；评估一条规矩能不能落地，只看 pi 端有没有对应实现。
 - **项目级同样如此**：各 Agent 项目与子项目**不建 `.claude/` 目录、不存其它 harness 的配置文件**；发现的当场清掉（技能与规则迁到项目自己的 `.pi/` 下，`.pi/skills` 之类不再做成指向 `.claude/skills` 的软链接）。
-- **文档里「CC 钩子已硬拦截」「两端同步」这类表述是历史记录**：看到不要照着做，也不要为了「保持一致」去改那边的文件；新写的文档不再出现这类表述。
 - **工具一律以 pi 为准**：`pi` 扩展、`skills/`、`patch/` 是唯一实现；历史上为其它 harness 写的脚本（如 `skill-creator` 里依赖 `claude -p` 的评测脚本）走「归档 / 删除」，不修不维护。
 
 ## 工作规则
@@ -243,9 +242,9 @@ pi 加载扩展时**只要有一个文件解析失败就 `exit(1)`**——打印
 
 ### X / Twitter 查询必须带账号隔离（钩子已硬拦截）
 
-本机 Chrome 里，**查询专用号**与**运营号**分在不同的 profile。而 `twitter-cli` 默认会遍历所有 Chrome profile、取第一个有 x.com cookie 的——不隔离时，查询专用号的 cookie 一旦失效，工具会**静默**切到运营号，让运营号承担自动化访问风险（`opencli twitter` 走浏览器会话，无隔离机制，同样拦）。
+本机 Chrome 里，**查询专用号**与**运营号**分在不同的 profile。而 `twitter-cli` 默认会遍历所有 Chrome profile、取第一个有 x.com cookie 的——不隔离时，查询专用号的 cookie 一旦失效，工具会**静默**切到运营号，让运营号承担自动化访问风险。
 
-- **跑任何 `twitter` / `opencli twitter` 命令前先加载隔离环境**：`. ~/.x-isolation.env && twitter status`（先确认账号是查询专用号再继续）。
+- **跑任何 `twitter` 命令前先加载隔离环境**：`. ~/.x-isolation.env && twitter status`（先确认账号是查询专用号再继续）。
 
 > 完整细则：`~/.pi/agent/docs/operations/safety.md`（「X / Twitter 查询必须带账号隔离（钩子已硬拦截）」节）。
 

@@ -52,7 +52,7 @@ export const DELETE_VERBS =
  * `>>?` 分支覆盖。留着它们会把 `cat ~/.dev/private/xxx` 这类纯读命令判成写。
  */
 export const WRITE_VERBS =
-	/(^|[^A-Za-z0-9_])(cp|tee|sed|chmod|chown|ln|touch|install|patch|rsync|tar|unzip|ditto|dd|python|python3|node|perl|ruby)([ \t]|$)|>>?[ \t]*[^ \t>|]|sed[ \t]+-i|\bfind\b.*-delete/;
+	/(^|[^A-Za-z0-9_])(cp|tee|sed|chmod|chown|ln|touch|install|patch|rsync|tar|unzip|ditto|dd|python|python3|node|perl|ruby)([ \t]|$)|>>?[ \t]*(?!\/dev\/null|&)[^ \t>|]|sed[ \t]+-i|\bfind\b.*-delete/;
 
 /** 把豁免路径从命令文本里挖掉，避免「读一次会话记录」被当成「要改受保护目录」。 */
 function stripExempt(command: string): string {

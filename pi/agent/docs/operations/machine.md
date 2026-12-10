@@ -18,7 +18,7 @@
 - **工具强制**：`extensions/macmini-model-guard.ts`——**两档名单驱动**：① 默认名单模型放行；② 授权名单模型只在命令带 `# AI_AUTHORIZED_MODEL` 时放行，条目写了 `thinking` 就要求命令带该等级；③ 两档之外的模型一律拦（带标记也不放）；④ 不带 `--model` 时校验 `settings.json` 的默认模型是否在默认名单里（当前 `tokenplus/deepseek/deepseek-v4.1-flash-1017`），防止「默认模型」绕过名单；⑤ 清单缺失 / 格式错误时保守拦截（`authorizedModels` 允许为空，只要求 `defaultModels` 非空）。拦截三类入口：本机 `ssh mac-mini '… pi …'`、macmini 本机上的同类启动（扩展随 `~/.pi/agent` 同步过去）、`macmini_run` 工具命令。标记 `# AI_AUTHORIZED_MODEL` 仅限用户当轮明确同意使用授权名单里的模型，AI 不得自行添加。
 - **删除红线（2026-11-05 架构改造后）**：macmini 上的项目目录只是普通 clone（可从 GitHub 重建），删它无害；真正要护住的是两个共享目录 `~/.pi/agent` 与 `~/.dev/private`——它们**允许改删里面的内容**（2026-11-05 用户明示）：`~/.pi/agent` 改完发布 agents-infra 镜像同步 GitHub 即可、不再要求飞书快照（2026-12-04 改规）；`~/.dev/private` 改前仍需新鲜飞书快照（`~/.pi/agent/patch/dev-snapshots/dev-snapshots.py`，由 `extensions/snapshot-guard.ts` 强制）；**两个目录根本身永远不许删**（删同步根会让对端状态难以收拾）；其它路径的远端递归删除仍默认拒绝（`macmini_run` 需带 `# AI_REMOTE_RM_OK`）。
 
-**macmini 上不留常驻会话。** 需要借它的资源 / 环境时**用 tmux 临时开会话、用完即清**（不常驻、不守护、不自动重拉）；原 duty 守护与 `session-link` 链路已停用。
+**macmini 上不留常驻会话。** 需要借它的资源 / 环境时**用 tmux 临时开会话、用完即清**（不常驻、不守护、不自动重拉）。
 
 标准做法（**本机 → macmini**）：模型从默认名单里选。
 
@@ -39,6 +39,6 @@ ssh mac-mini 'tmux kill-session -t pi-<名字>'
 - **产物**：在 macmini 上产出的文件留在 macmini（本机如需取回需显式回传，如 `scp mac-mini:<路径> <本机路径>`）。
 - **同步范围（2026-11-05 架构改造：代码走 GitHub，只有两个目录用 Syncthing）**：`~/Developer` **不再同步**——每台机器各自 `clone`、各自开 worktree，靠 GitHub（push → PR → CI → merge → 本地 main 快进）交换代码；Syncthing 只同步两个目录：`~/.dev/private`（各项目私有内容**本体**，项目里放同名软链接，见「私有内容目录」节）与 `~/.pi/agent`（全局能力层）。macmini 为此恢复 GitHub 访问（用**独立凭证**，不与本机共用）。开工前先让 local main 与 `origin/main` 对齐、任务结束走完整提交 / PR / 合并链路，细节见 `docs/macmini-mirror.md` 与 commit / bump / release skill。
 - **macmini 的 git 权限**：可以正常 `fetch` / 提交 / 推送，但**同样受 remote main 锁定约束**（改动走分支 + PR + CI）；旧的「严格 git 只读」守卫已撤除。
-- **Mark 系（quant-agent 及子项目 Intraday / Swing / gridtrader）在本机**：`~/Developer/` 下的目录即权威源，日常任务在本机会话做；macmini 上的同名目录只是普通 clone。
+- **quant-agent 及其全部子项目在本机**：`~/Developer/` 下的目录即权威源，日常任务在本机会话做；macmini 上的同名目录只是普通 clone。
 
 ⚠️ **`~/.pi/agent` 仍是双向同步**：本机与 macmini 共用同一份全局能力层（规则 / 技能 / 扩展 / 脚本），改动会同步到对端；项目代码各自 clone、走 GitHub（push → PR → CI → merge）。同一仓库同一时间只在一台机器上做 git 写操作；提交 / 发版统一在本机做，非本机时同样走分支 + PR + CI。

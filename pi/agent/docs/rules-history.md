@@ -122,3 +122,12 @@ fork 项目最常见的两类法律事故：
 ## 会话收尾检查
 
 **2026-10-09 实测**：全队 22 个子项目仓库有 16 个不干净，其中 Atlas 名下 8 个只挂着上一轮同步改动未提交。
+
+## 2026-12-09 规则清理（过期内容迁出）
+
+- **VSCode 升级路径已删除**：全局「发布」节原写「下载 vsix → `code --install-extension`」，而 VSCode 2026-11-09 已退役、该命令被 `vscode-retire-guard.ts` 硬拦——规则自己推荐了被自己禁止的动作。现只保留「默认 GitHub Release」。
+- **VSCode 扩展停止维护（2026-12-09 用户决定）**：`ghostty-launcher`、`mp4-player` 转入归档，不再修 bug / 发版；`vscode-copy-anywhere` 同日停用归档（launchd 服务已停、plist 改名 `.disabled`）。它们是 VSCode 专属产品，日常环境已切到 cmux。
+- **VSCode「过渡期保护条款」删除（2026-12-09）**：原文含「杀 VSC 进程前必须先问」「远程连接强制 `--new-window`」两条，立规于 2026-11-09 退役过渡期；现过渡期结束，规则删除，`vscode-retire-guard.ts` 的启动拦截保留（防误启动）。
+- **`vsce-install` skill 已删（2026-11-09）**：VSCode 退役后不再需要装扩展的 skill；原「存量扩展照常维护」条目随之改为归档（见上）。
+- **「CC 钩子已硬拦截」「两端同步」只是历史记录（2026-11-11 定）**：新写文档不再出现这类表述，也不要照着做；保留这条沿革即可。
+- **duty / session-link 停用（2026-11-12）**：细节见本文件「跨机协作」节；`docs/operations/machine.md` 里的叙述已删，避免规则正文背历史。

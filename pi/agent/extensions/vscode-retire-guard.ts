@@ -68,6 +68,68 @@ const VSCODE_BINARY_RE = /Visual Studio Code\.app\/Contents\/MacOS\//;
 const KILLISH_RE = /(?:^|[\s;&|(`])(kill|pkill|killall)(?=[ \t]|$)([^\n;&|`)]*)/g;
 const VSCODE_PROCESS_RE = /Visual Studio Code|Code Helper/i;
 
+/**
+ * 按 shell 分隔符切段，但忽略引号里的 `|` / `;` / 换行。
+ * 背景：早期版本直接 `split(/&&|\|\||[;|\n]/)`，会把 `grep "a\|b" file` 中的 `\|`
+ * 切成两段，后半段恰好以 `code --install` 开头就被误判成启动 VSCode（2026-12-09 实测）。
+ */
+function splitSegments(command: string): string[] {
+	const out: string[] = [];
+	let cur = "";
+	let quote: '"' | "'" | null = null;
+	for (let i = 0; i < command.length; i += 1) {
+		const ch = command[i];
+		if (quote) {
+			cur += ch;
+			if (ch === "\\" && quote === '"' && i + 1 < command.length) {
+				cur += command[i + 1];
+				i += 1;
+				continue;
+			}
+			if (ch === quote) quote = null;
+			continue;
+		}
+		if (ch === '"' || ch === "'") {
+			quote = ch;
+			cur += ch;
+			continue;
+		}
+		if (ch === "\\" && i + 1 < command.length) {
+			cur += ch + command[i + 1];
+			i += 1;
+			continue;
+		}
+		if (ch === "&" && command[i + 1] === "&") {
+			out.push(cur);
+			cur = "";
+			i += 1;
+			continue;
+		}
+		if (ch === "|" && command[i + 1] === "|") {
+			out.push(cur);
+			cur = "";
+			i += 1;
+			continue;
+		}
+		if (ch === ";" || ch === "|" || ch === "\n") {
+			out.push(cur);
+			cur = "";
+			continue;
+		}
+		cur += ch;
+	}
+	out.push(cur);
+	return out.map((s) => s.trim()).filter(Boolean);
+}
+
+/** 去掉 `sudo` / 环境变量前缀，让 `sudo code .` 也能识别成启动 VSCode。 */
+function stripCommandPrefix(seg: string): string {
+	return seg
+		.replace(/^(?:sudo\s+)+/, "")
+		.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+)+/, "")
+		.trim();
+}
+
 export default function (pi: ExtensionAPI) {
 	pi.on("tool_call", async (event) => {
 		try {
@@ -79,7 +141,7 @@ export default function (pi: ExtensionAPI) {
 			if (!command.includes(KILL_MARK)) {
 				for (const m of command.matchAll(KILLISH_RE)) {
 					const target = m[2] ?? "";
-					if (VSCODE_PROCESS_RE.test(target || command)) {
+					if (VSCODE_PROCESS_RE.test(target)) {
 						return { block: true, reason: KILL_DENY };
 					}
 				}
@@ -87,8 +149,8 @@ export default function (pi: ExtensionAPI) {
 
 			// A. 启动 / 驱动 VSCode：按命令段判定起头动作。
 			if (command.includes(LAUNCH_MARK)) return;
-			for (const raw of command.split(/&&|\|\||[;|\n]/)) {
-				const seg = raw.replace(/^\s+/, "");
+			for (const raw of splitSegments(command)) {
+				const seg = stripCommandPrefix(raw);
 				if (!seg) continue;
 
 				if (CODE_CLI_RE.test(seg)) {

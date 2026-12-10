@@ -36,7 +36,7 @@
 2. **一切改动走 PR**：worktree 分支 → push → 开 PR（目标 main）→ CI 门禁 → auto-merge（squash）→ remote main → 本地 main 用 `--ff-only` 同步。**本地 main 只用于同步，不产生提交、不直接推送**。
 3. **main 保护是仓库层的硬约束**：PR 必过、required check、分支最新（strict）、线性历史、只允许 squash、禁 force push、禁删除、管理员同样受限。
    - **新建仓库一律必须 strict 模式的 PR CI（2026-11-03 用户立，适用范围为新建立的项目仓库）**：新仓库（新建 Agent 项目、新建子项目、任何新入队的团队仓库）上线时必须同时具备三件套——① 至少一个**在 PR 上会真实跑的** CI 检查（确实没有测试可跑的项目也要补一个最轻量的检查，如 lint / 语法检查 / 构建；**不存在「没 CI 就豁免」的例外**）；② 该检查**挂成 required status check**（CI 跑了但不拦合并等于没门禁）；③ `required_status_checks.strict = true`（要求分支最新）。一键配置与全量审计脚本见 `~/.pi/agent/patch/branch-protection/`。
-   - 存量仓库已 100% 补齐（26 个补了统一的 `validate`：仓库卫生 + 语法检查，`.github/workflows/validate.yml` + `.github/scripts/validate.py`）。新建仓库照本条执行；随时用 `~/.pi/agent/patch/branch-protection/branch-protection.sh audit` 核对。
+   - 存量仓库已全部补齐（补了统一的 `validate`：仓库卫生 + 语法检查，`.github/workflows/validate.yml` + `.github/scripts/validate.py`）。新建仓库照本条执行；随时用 `~/.pi/agent/patch/branch-protection/branch-protection.sh audit` 核对。
 4. **分支命名**：`feat/<功能>`、`fix/<缺陷>`、`chore/<事项>`，一个分支只做一件事。
 5. **公开为默认、允许私有仓库；开发路径由「可见性」决定（2026-11-23 用户立，取代「pi-team 必须全 public + 私有归 pi-alt-team」）**：团队只有一个身份 `pi`、一套规则（本文件）。仓库怎么开发只看一条：`gh repo view --json isPrivate`——
    - **公开仓库**：走本条第 1~4 的 GitHub 服务端机制（branch protection + PR + CI + strict + auto-merge），一切照旧。
