@@ -100,20 +100,35 @@ def prune_sessions() -> str:
                 removed += 1
             except OSError:
                 pass
-    # 清空目录（只删空的会话目录，不动 sessions 根）
+    # 清空目录（只删空的会话目录，不动 sessions 根；空目录还要够老才删）。
+    #
+    # 2026-12-10 事故修复：pi 建会话目录在启动时，但会话 jsonl 要等第一条 assistant
+    # 消息才落盘（SessionManager.newSession 只建目录，_persist 首次才 openSync 写文件）。
+    # 这中间目录一直是空的；按「空目录」直接删，会把活会话的目录连同其后所有写盘机会
+    # 一起删掉——之后每次写盘都 ENOENT，会话永久卡死（hl-mirror 16:08 会话实测，
+    # 16:13 本轮巡检删掉空目录，用户随后发消息全程 ENOENT）。
+    # 现在只删「空 + mtime 超过 1 小时」的目录：1 小时内仍空的目录可能是刚启动、
+    # 还没产生第一条 assistant 消息的活会话。
+    now_ts = time.time()
+    empty_cutoff = now_ts - 3600
+    removed_dirs = 0
     for d in sorted(SESSIONS.glob("*"), key=lambda p: len(str(p)), reverse=True):
-        if d.is_dir() and not any(d.iterdir()):
-            try:
-                d.rmdir()
-            except OSError:
-                pass
+        try:
+            if not d.is_dir() or any(d.iterdir()):
+                continue
+            if d.stat().st_mtime > empty_cutoff:
+                continue
+            d.rmdir()
+            removed_dirs += 1
+        except OSError:
+            pass
     # 权限：只让本机 AI 这个用户能读
     for p in [SESSIONS, *SESSIONS.rglob("*")]:
         try:
             os.chmod(p, 0o700 if p.is_dir() else 0o600)
         except OSError:
             pass
-    return f"会话保留：清理 {removed} 个（{freed / 1024 / 1024:.0f} MB），权限已收紧"
+    return f"会话保留：清理 {removed} 个（{freed / 1024 / 1024:.0f} MB），空目录 {removed_dirs} 个，权限已收紧"
 
 
 # ---------------- 2. 全队巡检 ----------------
