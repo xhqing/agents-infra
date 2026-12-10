@@ -2,7 +2,7 @@
 
 > 本文件由全局 `~/.pi/agent/AGENTS.md`「团队结构参考」指针节指向。**何时读**：新建 Agent 项目前（名称查重）、判断某子任务该移交给哪个 agent 时、新增 / 变更 Agent 或子项目的注册信息时。权威源在全局 `~/.pi/agent/docs/`，开源镜像在 agents-infra 仓库 `pi/agent/docs/`。
 
-**私有仓库照常登记，但只列名 + 链接（2026-11-23 用户立，取代 2026-11-11 起的「pi-alt-team 默认不登记」）**：团队只有一个身份 `pi`、一套注册表；项目是公开还是私有**不影响登记**，只影响开发路径（公开仓库走 PR + CI，私有仓库走本地门禁，见 `~/.pi/agent/docs/workflows/git.md`「开发流程」第 5 条）。私有项目的**业务内容**（代码 / 数据 / 结论 / 客户 / 账户 / 报价）不进本文件、`xhqing` 名册与 `agents-infra` 镜像——**只写项目名与链接，不介绍内容**，不需要逐个项目批准。当前已登记的私有子项目：NewsScoreStudy、hyperliquid-research-trial。
+**私有仓库照常登记，但只列名 + 链接（2026-11-23 用户立，取代 2026-11-11 起的「pi-alt-team 默认不登记」）**：团队只有一个身份 `pi`、一套注册表；项目是公开还是私有**不影响登记**，只影响开发路径（公开仓库走 PR + CI，私有仓库走本地门禁，见 `~/.pi/agent/docs/workflows/git.md`「开发流程」第 5 条）。私有项目的**业务内容**（代码 / 数据 / 结论 / 客户 / 账户 / 报价）不进本文件、`xhqing` 名册与 `agents-infra` 镜像——**只写项目名与链接，不介绍内容**，不需要逐个项目批准。当前已登记的私有子项目：NewsScoreStudy、hyperliquid-research-trial、hl-review。
 
 ## 智能体命名注册表（避免重名 + 跨 agent 推荐）
 
@@ -113,6 +113,7 @@
 | social-agent（Gatsby） | blog | 个人博客「藏经阁」（docsify 站点，<https://xhqing.github.io/blog>；GitHub Pages 直接从 `main` 的 `docs/` 发布）。**2026-11-11 由 Kit（assistant-agent）移交 Gatsby**，同日从「已退役子项目」名单里恢复为活跃。内容双通道：手写，加上从 social-agent 的 `docs/articles/` 每 10 分钟自动同步——**不看写完没写完**，源仓库什么状态博客就什么状态；同步产物带 `<!-- source: … -->` 标记，机器人跑完自检后直推 `main`（用过 `GITHUB_TOKEN` 建 PR 触发不了别的 workflow，所以不走 PR） |
 | quant-agent（Mark） | NewsScoreStudy | 私有子项目（2026-11-12 重新登记）；只列名与链接，不介绍内容 |
 | quant-agent（Mark） | hyperliquid-research-trial | 私有子项目（2026-11-23 登记，经 Issue #37 由 Mark 提出）；只列名与链接，不介绍内容 |
+| quant-agent（Mark） | hl-review | 私有子项目（2026-12-10 登记）：hyperliquid-research-trial 的独立 code-review 副本仓（2026-12-10 由 `hl-mirror` 改名；非镜像同步、review 中可直接改动）；只列名与链接，不介绍内容 |
 | quant-agent（Mark） | Intraday | 公开子项目：日内尺度策略研究（订单流 mbo 特征、分钟级 ML 信号、walk-forward 验证、执行口径模拟）。2026-11-08 曾并入 quant-agent 成为目录，**2026-11-23 抽回为独立仓库** |
 | quant-agent（Mark） | Swing | 公开子项目：日 K 趋势跟随策略工具集（美股大盘股，完整文档 + 回测验证 + 可信度标定）。2026-11-08 曾并入 quant-agent，**2026-11-23 抽回为独立仓库** |
 | quant-agent（Mark） | gridtrader | 公开子项目：网格交易策略开发及回测工具（Python / backtrader / Pipenv）。2026-11-08 曾并入 quant-agent，**2026-11-23 抽回为独立仓库**；默认分支原为 `master`，2026-11-23 一并改名为 `main` |
