@@ -87,13 +87,13 @@ gh api repos/<owner>/<repo>/commits/main/check-runs \
 
 ```bash
 # 审计一个 owner 名下全部未归档仓库（自动取默认分支）
-branch-protection.sh audit --owner xhqing
+branch-protection.sh audit --owner carboncmdr
 
 # 审计一份列表（文件每行：仓库名 [分支]，省略分支默认 main）
-branch-protection.sh audit --owner xhqing ~/Developer/dev-agent/tmp/team-repos.txt
+branch-protection.sh audit --owner carboncmdr ~/Developer/dev-agent/tmp/team-repos.txt
 
 # 机器可读
-branch-protection.sh audit --owner xhqing --json
+branch-protection.sh audit --owner carboncmdr --json
 ```
 
 输出把仓库分成四类，只有第一类合规：

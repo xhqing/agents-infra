@@ -39,6 +39,6 @@
 
 ## 三条护栏（保留，不可省）
 
-1. **公开面一律按可见性过滤**：agents-infra 只镜像 `~/.pi/agent` 且排除本机私有部分；`xhqing` 名册与注册表对私有项目只写「名字 + 链接」；发布前跑可见性 + gitleaks + 私有项目名 grep。
+1. **公开面一律按可见性过滤**：agents-infra 只镜像 `~/.pi/agent` 且排除本机私有部分；`carboncmdr` 名册与注册表对私有项目只写「名字 + 链接」；发布前跑可见性 + gitleaks + 私有项目名 grep。
 2. **全局规则不装私有内容**：私有项目的口径、数据、策略只写在那个仓库自己的 `AGENTS.md` / `.pi/APPEND_SYSTEM.md`；全局 `~/.pi/agent/AGENTS.md` 只写通用规则——写进公网仓库就进了 git 历史，撤不回来。
 3. **发布前闸门**：任何写公开面的动作（agents-infra publish、名册、博客）前先过可见性判定 + 敏感扫描。

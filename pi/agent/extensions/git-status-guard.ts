@@ -8,7 +8,7 @@
  *
  * 2026-11-09 改版（用户定稿）：**不再要求 AI 在回复里手贴 `git status`**。
  * 理由：手贴费输出 token、可能编造、还会被 TUI 流式渲染的残影坑到（曾出现
- * `Your branch is` 与完整行并存的显示错乱，见 xhqing/pi-harness#61）。改为：
+ * `Your branch is` 与完整行并存的显示错乱，见 carboncmdr/pi-harness#61）。改为：
  *   - AI 没贴 → 本扩展在 run 收尾把**实测**结果写成持久记录（appendEntry，只进
  *     TUI 聊天记录、**不参与 LLM 上下文**，不污染后续任何一轮）；
  *   - AI 贴了 → 照旧与实测比对，不符即整体替换并附说明（防编造下限防线不撤）。

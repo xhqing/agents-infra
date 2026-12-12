@@ -99,7 +99,7 @@ AI 对 git 暂存区（staging area / index）**自主能做的只有只读查�
 
 - **私有仓库不放任何许可证**（无 `LICENSE*` / `CONTRIBUTING`，README 不写许可证）。
 - **公开仓库按性质二选一**：软件项目（含 agent 项目）用 MIT，非软件（文章 / 书籍 / 博客）用 CC BY 4.0；判据是「谁消费它」（程序 → 软件，人阅读 → 非软件），拿不准暂停问用户。
-- **版权行固定**：`Copyright (c) <年份>[-<年份>] xhqing and contributors`——不写真名、不写主页链接、必须带 `and contributors`、禁用 `All Contributors`。
+- **版权行固定**：`Copyright (c) <年份>[-<年份>] carboncmdr and contributors`——不写真名、不写主页链接、必须带 `and contributors`、禁用 `All Contributors`。
 - **每个公开项目必须有** `CONTRIBUTING.md` + `CONTRIBUTING_cn.md`（贡献者版权归本人、默认按项目许可证授权），模板在 `~/.pi/agent/patch/contributing-template/`。
 - **fork 项目继承上游许可证**：宽松上游用 MIT / CC BY 4.0，GPL / LGPL / MPL 按上游执行，无许可证的不能复制公开；原版权行一字不改。
 

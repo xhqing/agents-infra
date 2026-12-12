@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""名册一致性检查（registry ↔ xhqing 主页 README 名册表格）。
+"""名册一致性检查（registry ↔ carboncmdr 主页 README 名册表格）。
 
 为什么存在
 ----------
 2026-10-26 用户立规：`~/.pi/agent/docs/agents-registry.md` 的任何改动（新增 / 删除
-项目或 Agent、子项目归属变更）必须**第一时间**同步更新 `xhqing` 仓库 README 里的
+项目或 Agent、子项目归属变更）必须**第一时间**同步更新 `carboncmdr` 仓库 README 里的
 名册表格（就是那张「Subprojects (🌐 public · 🔒 private)」），不是「下次顺手改」，
 而是和 registry 改动在同一批里做完。本脚本就是这条规矩的「机器校验」——纯文本规矩
 容易衰减，靠人肉比对必然漂移（2026-10-26 实测：registry 已有 diff-view /
@@ -21,7 +21,7 @@ README 的 Type 徽章，不看项目名是否以 `Agent` 结尾**，所以徽�
 1. registry 的「智能体命名注册表」表（名称 / 项目）→ Agent 项目全集
 2. registry 的「子项目映射」表（Agent 项目 / 子项目）→ 每个 Agent 的子项目全集
    （带删除线的「已移交」痕迹行自动跳过，如 `~~xxx~~ 已于 ... 移交`）
-3. xhqing 仓库的两份 README（英文 README.md + 中文 README_cn.md）名册表格
+3. carboncmdr 仓库的两份 README（英文 README.md + 中文 README_cn.md）名册表格
    → 每个 Agent 行里的仓库链接集合
 
 比对两个维度（每个 README 单独比，因为两个版本必须内容对齐）：
@@ -59,8 +59,8 @@ from pathlib import Path
 
 HOME = Path.home()
 DEFAULT_REGISTRY = HOME / ".pi" / "agent" / "docs" / "agents-registry.md"
-DEFAULT_README = HOME / "Developer" / "xhqing" / "README.md"
-DEFAULT_README_CN = HOME / "Developer" / "xhqing" / "README_cn.md"
+DEFAULT_README = HOME / "Developer" / "carboncmdr" / "README.md"
+DEFAULT_README_CN = HOME / "Developer" / "carboncmdr" / "README_cn.md"
 DEFAULT_ALLOWLIST = Path(__file__).resolve().parent / "allowlist.json"
 
 
@@ -123,7 +123,7 @@ def parse_readme(text: str) -> dict:
         if len(cells) < 4:
             continue
         first = cells[0]
-        m = re.search(r"https://github\.com/xhqing/([A-Za-z0-9_.-]+)", first)
+        m = re.search(r"https://github\.com/carboncmdr/([A-Za-z0-9_.-]+)", first)
         if not m:
             continue
         project = m.group(1)
@@ -319,7 +319,7 @@ def main(argv: list[str]) -> int:
         for b in badge_issues:
             print(f"  ❌ Agent 项目徽章：{b['project']} — {b['reason']}")
         if drift:
-            print("\n[roster-sync] 漂移未修复：按 2026-10-26 用户规则，registry 改动必须与 xhqing README" " 名册在同一批里更新（英文 + 中文两份都要改）。")
+            print("\n[roster-sync] 漂移未修复：按 2026-10-26 用户规则，registry 改动必须与 carboncmdr README" " 名册在同一批里更新（英文 + 中文两份都要改）。")
 
     return 1 if drift else 0
 

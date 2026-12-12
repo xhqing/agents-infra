@@ -29,12 +29,12 @@
 ### 版权声明行格式（两种许可证一致）
 
 ```
-Copyright (c) <起始年份>[-<最新年份>] xhqing and contributors
+Copyright (c) <起始年份>[-<最新年份>] carboncmdr and contributors
 ```
 
 四条规则，不得改写（理由见 `docs/rules-history.md`）：
 
-1. **主体写 `xhqing`（GitHub 用户名），不写真名**——真名不进仓库（一旦提交进 git 历史就是永久明文）。
+1. **主体写 `carboncmdr`（GitHub 用户名），不写真名**——真名不进仓库（一旦提交进 git 历史就是永久明文）。
 2. **必须带 `and contributors`**。
 3. **不写个人主页链接**——可追溯性由仓库 URL 与 git 历史承担。
 4. **禁止用 `All Contributors`**——无落地法律主体，与上面写法法律效果差很多。
@@ -62,7 +62,7 @@ Copyright (c) <起始年份>[-<最新年份>] xhqing and contributors
 | 代码来源 | 版权 | 许可证 |
 |---|---|---|
 | **原仓库的代码**（fork 基线、copy 进来的片段） | 保留原仓库的版权声明与作者署名 | **按原仓库的许可证执行**，不得替换或弱化 |
-| **我们自己后续写的代码** | `xhqing and contributors` | 见下方「许可证继承」——宽松上游用 MIT / CC BY 4.0，不兼容的上游则随上游 |
+| **我们自己后续写的代码** | `carboncmdr and contributors` | 见下方「许可证继承」——宽松上游用 MIT / CC BY 4.0，不兼容的上游则随上游 |
 
 **许可证继承（2026-11-09 用户明确：不兼容的上游许可按上游执行，不需要逐次确认）**：
 
@@ -82,7 +82,7 @@ Copyright (c) <起始年份>[-<最新年份>] xhqing and contributors
 
 ```
 Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors (original Ghostty project)
-Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
+Copyright (c) 2026 carboncmdr and contributors (carboncmdr/ghostty fork)
 ```
 
 原版权行一字不改（删了或改成自己的名字就违约）。
@@ -94,7 +94,7 @@ Copyright (c) 2026 xhqing and contributors (xhqing/ghostty fork)
 ```markdown
 ## 关于本仓库
 本项目是 <原项目名> 的 fork。上游代码保留原版权与许可（见 `LICENSE.md`）；
-本仓库在此基础上的修改与新增代码由 xhqing and contributors 维护，
+本仓库在此基础上的修改与新增代码由 carboncmdr and contributors 维护，
 同样以 <项目许可证> 授权。
 ```
 

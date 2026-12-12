@@ -10,7 +10,7 @@
 它已经从「Agent 项目」降级为**普通项目**，归 **Kit**（assistant）负责；原来的 Prometheus
 会话不再维护它，发布动作由脚本完成。
 
-- 仓库：`github.com/xhqing/agents-infra`（旧地址 `TeamToolkit` / `CapabilityManagerAgent` 由 GitHub 自动重定向）
+- 仓库：`github.com/carboncmdr/agents-infra`（旧地址 `TeamToolkit` / `CapabilityManagerAgent` 由 GitHub 自动重定向）
 - 权威源：全局 `~/.pi/agent/`（两机之间用 Syncthing 双向同步，逐字节一致）
 - 镜像位置：仓库里的 `pi/agent/`，路径与全局一一对应
 - 另一半是 `apps/`：承载 agent 会话的终端 App（ghostty、cmux）配置的**镜像**，以及 `install.sh` / `publish.sh` / `check.sh` 三个脚本

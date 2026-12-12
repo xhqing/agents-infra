@@ -41,7 +41,7 @@
 5. **公开为默认、允许私有仓库；开发路径由「可见性」决定（2026-11-23 用户立，取代「pi-team 必须全 public + 私有归 pi-alt-team」）**：团队只有一个身份 `pi`、一套规则（本文件）。仓库怎么开发只看一条：`gh repo view --json isPrivate`——
    - **公开仓库**：走本条第 1~4 的 GitHub 服务端机制（branch protection + PR + CI + strict + auto-merge），一切照旧。
    - **私有仓库**：GitHub Free 的私有仓库没有 branch protection（实测 `403 Upgrade to GitHub Pro`），改走**本地门禁**——分支 → `pa-merge.sh <分支> --push`（在最新 `origin/main` 上合并 + 跑仓库 `checks.sh` + 推 main + 快进 local main）；`pre-push` 守卫拦直推 / 强推 / 删 main，`pa-main-guard.sh` 拦 local main 上的**提交 / 合并 / 变基**（2026-11-24 起三档：`pre-commit` / `pre-merge-commit` / `pre-rebase`——git 的 `pre-commit` 只由 `git commit` 调用，只装它时 `git merge --no-ff` 与 `git rebase` 在 local main 上零拦截，实测能成功建出合并提交），已发布的 tag 不许移动 / 删除。并行用 `pa-worktree.sh <slug>`，发版用 `pa-release.sh patch|minor|major`，单 pusher 纪律记在 `~/.dev/private/.state/pa-pusher.json`。工具在 `~/.pi/agent/patch/pa-workflow/`（机器级部署：`pa-install-hooks.sh`，两台机器各跑一次），细则见 skill `dev-workflow`「私有仓库路径」节。
-   - **公开面一律按可见性过滤**：私有项目的**业务内容**（代码 / 数据 / 结论 / 客户 / 账户 / 报价）只留在私有仓库与 `~/.pi/agent` 的本机私有部分，不进 agents-infra 镜像、`xhqing` 名册、博客或任何公开渠道；对外只允许「项目名 + 链接」，不介绍内容。
+   - **公开面一律按可见性过滤**：私有项目的**业务内容**（代码 / 数据 / 结论 / 客户 / 账户 / 报价）只留在私有仓库与 `~/.pi/agent` 的本机私有部分，不进 agents-infra 镜像、`carboncmdr` 名册、博客或任何公开渠道；对外只允许「项目名 + 链接」，不介绍内容。
    - **转公开前必做敏感检查**：私有仓库要转 public 时，先跑 gitleaks 全历史 + AI 语义扫描（密钥 / 凭证 / 个人隐私 / 第三方个人信息 / 财务状况），干净才转并补 main 保护；含敏感信息的不转。
 
 **边界与例外**：
