@@ -67,5 +67,5 @@ grep -A 20 "DIED   pi" ~/.local/state/pi-watch/events.log | tail -40
 
 - **拿不到退出信号**：macOS 的 `NOTE_EXITSTATUS` 只对子进程有效，旁观者只能看到「进程没了」。所以「正常退出」和「被 `kill -9`」在没有系统证据时无法区分，工具会如实写「无法判定」，不猜。
 - **unified log 可能残缺**：本机日志被裁过，`ReportCrash` / kernel 记录稀疏。工具会如实写「无硬证据」，这**不等于**「不是系统杀的」——所以另有持续性采样兜底，至少能看出死亡时刻的压力。
-- **可用内存是估算**：`free + inactive + speculative`，与活动监视器的口径不完全一致，只看趋势和数量级。
+- **可用内存取 `memory_pressure -Q` 的 system-wide free percentage**：与 pi 输入框下方那行显示的口径一致；命令不可用时才退回 `vm_stat` 的 `free + inactive + speculative` 估算（两者不完全相等）。
 - **RSS 来自 `ps`**：不含压缩后的换出页，比真实占用偏小。
