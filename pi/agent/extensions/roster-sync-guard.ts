@@ -1,9 +1,9 @@
 /**
- * 名册同步守卫（pi 端扩展）——registry 改了，xhqing 主页 README 名册必须同批跟上。
+ * 名册同步守卫（pi 端扩展）——registry 改了，carboncmdr 主页 README 名册必须同批跟上。
  *
  * 2026-10-26 用户立规（由 Victor 转达给 Kit）：`~/.pi/agent/docs/agents-registry.md`
  * 的任何改动——新增 / 删除项目或 Agent、子项目归属变更——必须**第一时间**同步更新
- * `xhqing` 仓库 README 里的名册表格（那张「Subprojects (🌐 public · 🔒 private)」），
+ * `carboncmdr` 仓库 README 里的名册表格（那张「Subprojects (🌐 public · 🔒 private)」），
  * 不是「下次顺手改」，而是和 registry 改动在同一批里做完。
  *
  * 为什么要有工具强制：这规矩 2026-10-26 立规当天就已经漂了三项（diff-view /
@@ -16,8 +16,8 @@
  *   1. 某次工具调用写到了 `agents-registry.md`（write / edit / bash 命中路径）→ 调用
  *      结束立即比对；发现漂移就当场插话，促其**同一批**补齐两份 README。
  *   2. 每轮收尾（agent_settled）→ 再比对一次兜底。Kit 会话（cwd 在
- *      assistant 或 xhqing 仓库里）会注入提醒促其处理；其它会话只弹通知
- *      不插话——xhqing 名册是 Kit 的活，不该让别的 agent 跑去改别人的仓库。
+ *      assistant 或 carboncmdr 仓库里）会注入提醒促其处理；其它会话只弹通知
+ *      不插话——carboncmdr 名册是 Kit 的活，不该让别的 agent 跑去改别人的仓库。
  *
  * 防循环 / 防噪音：同一批漂移只插话一次（签名去重），漂移清空或换了一批才重新提醒。
  * 检查不出结果（registry 缺失、脚本不存在、python 报错）时一律静默放过——守卫不该
@@ -34,7 +34,7 @@ const CHECKER = join(homedir(), ".pi", "agent", "patch", "roster-sync", "roster-
 const REGISTRY = join(homedir(), ".pi", "agent", "docs", "agents-registry.md");
 const KIT_DIRS = [
 	join(homedir(), "Developer", "assistant"),
-	join(homedir(), "Developer", "xhqing"),
+	join(homedir(), "Developer", "carboncmdr"),
 ];
 
 type Drift = {
@@ -114,8 +114,8 @@ function inject(pi: ExtensionAPI, content: string, triggerTurn: boolean) {
 }
 
 const ADVICE =
-	`按用户 2026-10-26 的规矩，registry 的改动必须在同一批里同步到 xhqing 仓库的 README 名册：` +
-	`~/Developer/xhqing/README.md 与 README_cn.md 两份都要改（双语文档同步）、改完走 /add → /commit。` +
+	`按用户 2026-10-26 的规矩，registry 的改动必须在同一批里同步到 carboncmdr 仓库的 README 名册：` +
+	`~/Developer/carboncmdr/README.md 与 README_cn.md 两份都要改（双语文档同步）、改完走 /add → /commit。` +
 	`有意暂不同步的（如描述语待用户确认）写进 ~/.pi/agent/patch/roster-sync/allowlist.json 并注明理由。`;
 
 export default function (pi: ExtensionAPI) {
@@ -138,8 +138,8 @@ export default function (pi: ExtensionAPI) {
 		const drift = runCheck();
 		if (!drift || drift.sig === nudged) return;
 		nudged = drift.sig;
-		ctx.ui.notify(`[roster-sync-guard] registry 改了但 xhqing README 名册没跟上：${drift.text}`, "warning");
-		inject(pi, `[roster-sync-guard] 刚改了 agents-registry，但 xhqing 主页 README 名册不一致：${drift.text}。${ADVICE}`, true);
+		ctx.ui.notify(`[roster-sync-guard] registry 改了但 carboncmdr README 名册没跟上：${drift.text}`, "warning");
+		inject(pi, `[roster-sync-guard] 刚改了 agents-registry，但 carboncmdr 主页 README 名册不一致：${drift.text}。${ADVICE}`, true);
 	});
 
 	pi.on("agent_settled", async (_event, ctx) => {
@@ -153,11 +153,11 @@ export default function (pi: ExtensionAPI) {
 		const isKit = KIT_DIRS.some((d) => ctx.cwd === d || ctx.cwd.startsWith(`${d}/`));
 		if (!isKit) {
 			// 非 Kit 会话：只弹通知，不插话——不要把别的 agent 支使去改别人的仓库
-			ctx.ui.notify(`[roster-sync-guard] registry 与 xhqing README 名册不一致（Kit 负责同步）：${drift.text}`, "info");
+			ctx.ui.notify(`[roster-sync-guard] registry 与 carboncmdr README 名册不一致（Kit 负责同步）：${drift.text}`, "info");
 			return;
 		}
 		nudged = drift.sig;
-		ctx.ui.notify(`[roster-sync-guard] registry 与 xhqing README 名册不一致：${drift.text}`, "warning");
-		inject(pi, `[roster-sync-guard] registry 与 xhqing README 名册不一致：${drift.text}。${ADVICE}`, true);
+		ctx.ui.notify(`[roster-sync-guard] registry 与 carboncmdr README 名册不一致：${drift.text}`, "warning");
+		inject(pi, `[roster-sync-guard] registry 与 carboncmdr README 名册不一致：${drift.text}。${ADVICE}`, true);
 	});
 }

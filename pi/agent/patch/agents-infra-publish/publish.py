@@ -341,7 +341,7 @@ def main() -> int:
 
     repo = Path(args.dir).expanduser()
     if not (repo / ".git").exists():
-        print(f"[ERR] 找不到仓库：{repo}（本机应先 git clone github.com/xhqing/agents-infra）")
+        print(f"[ERR] 找不到仓库：{repo}（本机应先 git clone github.com/carboncmdr/agents-infra）")
         return 2
 
     mirror = repo / MIRROR_SUB

@@ -5,7 +5,7 @@ description: 提交当前暂存区已有内容并推送远程（git commit → g
 
 # Auto Git Commit & Push
 
-当用户输入 `commit` 时，或由 add skill 预检完全干净后自动衔接时，先做远端 main 对齐（remote main 领先本地 main 且本地不领先则拉取对齐，分叉或有矛盾则暂停询问，见第 0a 步），再把**当前暂存区已有的内容**提交到本地仓库并推送到远程（**依次执行 `git commit` → `git push`**，不执行 `git add`，只提交暂存区已有内容——来源两种：经 `/add` 预检加入（2026-09-22 起授权例外）或用户手动 `git add`），**推送完成后再补齐项目标配**（README/LICENSE/CHANGELOG/VERSION/About/Sponsors，含版权人/署名引用名字统一为 `xhqing and contributors` 格式）。敏感内容扫描、cache 文件/目录检测是 `git commit` 之前的两项检测（均针对暂存区已有内容，任一命中即终止）；版本号一致性检测（项目根有 `VERSION` 文件才查）及其余项目标配检测全部放在 `git push` 之后，不阻塞提交流程。**流程末尾（第 10 步）做自动发版衔接**：本次流程完整成功且工作区 / 暂存区干净、在 main 与远端同步、自最新 tag 有新提交**且含 fix / feat 前缀的提交**时——版本就绪 → 自动进入 `/release` 完成发版；未就绪 → 自动走 `/bump` → `/add` → `/commit` → `/release` 整条链补齐版本并发版（不提示、不询问）（2026-10-02 用户立，见「核心定位」与第 10 步）。**仅文档 / 杂事等非功能类改动 → 不发版、不 bump**（第 10 步检测后跳过、汇报说明；确需发版可手动 `/bump` / `/release`）（2026-10-13 用户立、2026-11-25 修订为确定性判据：只认 fix / feat 前缀，不再判「核心功能」；只改测试 / 流水线的 scope 与纯文档 / chore 类不发版）。
+当用户输入 `commit` 时，或由 add skill 预检完全干净后自动衔接时，先做远端 main 对齐（remote main 领先本地 main 且本地不领先则拉取对齐，分叉或有矛盾则暂停询问，见第 0a 步），再把**当前暂存区已有的内容**提交到本地仓库并推送到远程（**依次执行 `git commit` → `git push`**，不执行 `git add`，只提交暂存区已有内容——来源两种：经 `/add` 预检加入（2026-09-22 起授权例外）或用户手动 `git add`），**推送完成后再补齐项目标配**（README/LICENSE/CHANGELOG/VERSION/About/Sponsors，含版权人/署名引用名字统一为 `carboncmdr and contributors` 格式）。敏感内容扫描、cache 文件/目录检测是 `git commit` 之前的两项检测（均针对暂存区已有内容，任一命中即终止）；版本号一致性检测（项目根有 `VERSION` 文件才查）及其余项目标配检测全部放在 `git push` 之后，不阻塞提交流程。**流程末尾（第 10 步）做自动发版衔接**：本次流程完整成功且工作区 / 暂存区干净、在 main 与远端同步、自最新 tag 有新提交**且含 fix / feat 前缀的提交**时——版本就绪 → 自动进入 `/release` 完成发版；未就绪 → 自动走 `/bump` → `/add` → `/commit` → `/release` 整条链补齐版本并发版（不提示、不询问）（2026-10-02 用户立，见「核心定位」与第 10 步）。**仅文档 / 杂事等非功能类改动 → 不发版、不 bump**（第 10 步检测后跳过、汇报说明；确需发版可手动 `/bump` / `/release`）（2026-10-13 用户立、2026-11-25 修订为确定性判据：只认 fix / feat 前缀，不再判「核心功能」；只改测试 / 流水线的 scope 与纯文档 / chore 类不发版）。
 
 ## 核心定位：先提交推送，再补标配
 
@@ -20,7 +20,7 @@ description: 提交当前暂存区已有内容并推送远程（git commit → g
 - 标配检测：缺则自动补上；齐全则在项目根 `.commit-cache.md` 标记，下次跳过重复检测。
 - **流程末尾自动衔接发版（2026-10-02 用户立，第 10 步；同日修订：未就绪自动 bump；2026-10-13 立、2026-11-25 放宽为「有 fix / feat 前缀就发版」——不再判核心功能）**：本次 `/commit` 完整成功且工作区 / 暂存区干净、在 main 与远端同步、自最新 tag 有新提交**且含 fix / feat 前缀的提交**时——**版本已就绪 → 直接自动进入 `/release` 完成正式发版；版本未就绪（未 bump / 滞后）→ 自动走 `/bump` → `/add` → `/commit` → `/release` 整条链完成发版**（用户原话「不要提示我 bump」——不提示、不询问，自动补齐版本后继续）。用户立此规则即预授权整条链，不二次确认；各环节安全阀（bump 的对齐 / 分叉暂停、add 的人工过目清单、commit 的敏感扫描 / cache 检测、release 的异常暂停）照常生效。为什么不「未就绪也直接触发 release」：未 bump 时 release 会撞上其第 3 步「tag 已存在」的误导性暂停（报 tag 冲突），正确顺序是先补齐版本（bump 链条）再发版。**发版门禁（2026-11-25 修订）**：自最新 tag 以来有 fix / feat 前缀的提交即发版，不再判「核心功能」；只改测试 / 流水线的 scope 与纯文档 / chore 类不发版、不 bump——判定口径（前缀机械扫描，不再做语义判读）、发版链内部豁免与跳过汇报见第 10 步；本门禁同步写进全局 AGENTS.md 与 release / bump / dev-workflow / add skill。详见第 10 步。
 - **严禁**执行 `git push --force`、`git reset --hard` 等破坏性操作。
-- **严禁**编辑、删除、格式化项目文件（例外仅九类：① README/LICENSE/CONTRIBUTING 标配补全——可编辑 `README.md`/`README_cn.md`（顶部 LOGO/徽章居中块 + 移除 Forks/Stars/Last Commit 等动态徽章（第 9l 步；访问量徽章已于 2026-11-04 取消，遗留的按违规删除） + persona 说明块 + 底部版权署名段 + 版权人/署名引用名字统一为 `xhqing and contributors` 格式（第 9g 步）+ 语言基调修正：把 `README.md` 里「本该用英文却写成中文」的正文改为英文（特殊场景的中文保留不动）+ 英文版跳中文版链接文字统一为「简体中文」（第 9h 步））、创建 `assets/logo.svg`、创建 `LICENSE.md`、**删除冗余的其它格式 license 文件**（只保留 `LICENSE.md`）；② 项目根 `.commit-cache.md` 写入缓存标记或「敏感扫描白名单」条目（不存在则新建；白名单条目仅按用户明确确认追加，见第 2 步）；③ 全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」**追加**新 agent 行（仅 9d 起名时，不改已有行）；④ cache 检测——第 3 步检测到的 cache 文件/目录可新增进 `.gitignore`；⑤ 版本滞后提示（第 9j 步）——检测到 VERSION 滞后时只报告（第 10 步会据此自动衔接 bump 链条完成发版，2026-10-02 起），本 skill 不就地修改任何文件（版本号的实际修改归 bump skill 在 bump 分支上执行）；⑥ 版本号一致性同步（第 9k 步）——检测到 VERSION 与各文件版本号不一致时，以 VERSION 为唯一权威，更新 `package.json`、`package-lock.json`、`CHANGELOG.md`、主 manifest、README 的版本号到与 VERSION 一致（不动 VERSION 自身）；⑦ 新建 `CHANGELOG.md` 与 `VERSION` 文件（第 9m 步）——检测到项目缺这两个文件时按 9m 规则创建，不改动 `.gitignore` 的其它部分；⑧ **第 10 步自动衔接的 bump 链条**（2026-10-02 起）——版本号载体文件的改动由 `/bump` 环节按其 skill 职责执行（VERSION / package.json / CHANGELOG 版本条目 / manifest / README 版本声明与徽章等），本 skill 自身仍不直接改这些文件。
+- **严禁**编辑、删除、格式化项目文件（例外仅九类：① README/LICENSE/CONTRIBUTING 标配补全——可编辑 `README.md`/`README_cn.md`（顶部 LOGO/徽章居中块 + 移除 Forks/Stars/Last Commit 等动态徽章（第 9l 步；访问量徽章已于 2026-11-04 取消，遗留的按违规删除） + persona 说明块 + 底部版权署名段 + 版权人/署名引用名字统一为 `carboncmdr and contributors` 格式（第 9g 步）+ 语言基调修正：把 `README.md` 里「本该用英文却写成中文」的正文改为英文（特殊场景的中文保留不动）+ 英文版跳中文版链接文字统一为「简体中文」（第 9h 步））、创建 `assets/logo.svg`、创建 `LICENSE.md`、**删除冗余的其它格式 license 文件**（只保留 `LICENSE.md`）；② 项目根 `.commit-cache.md` 写入缓存标记或「敏感扫描白名单」条目（不存在则新建；白名单条目仅按用户明确确认追加，见第 2 步）；③ 全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」**追加**新 agent 行（仅 9d 起名时，不改已有行）；④ cache 检测——第 3 步检测到的 cache 文件/目录可新增进 `.gitignore`；⑤ 版本滞后提示（第 9j 步）——检测到 VERSION 滞后时只报告（第 10 步会据此自动衔接 bump 链条完成发版，2026-10-02 起），本 skill 不就地修改任何文件（版本号的实际修改归 bump skill 在 bump 分支上执行）；⑥ 版本号一致性同步（第 9k 步）——检测到 VERSION 与各文件版本号不一致时，以 VERSION 为唯一权威，更新 `package.json`、`package-lock.json`、`CHANGELOG.md`、主 manifest、README 的版本号到与 VERSION 一致（不动 VERSION 自身）；⑦ 新建 `CHANGELOG.md` 与 `VERSION` 文件（第 9m 步）——检测到项目缺这两个文件时按 9m 规则创建，不改动 `.gitignore` 的其它部分；⑧ **第 10 步自动衔接的 bump 链条**（2026-10-02 起）——版本号载体文件的改动由 `/bump` 环节按其 skill 职责执行（VERSION / package.json / CHANGELOG 版本条目 / manifest / README 版本声明与徽章等），本 skill 自身仍不直接改这些文件。
 - 敏感内容扫描、cache 检测**均在 `git commit` 之前执行一次**（针对暂存区已有内容）；`git commit` 之后不再重复。（版本号一致性检测已移至 push 后第 9k 步，不阻塞提交。）
 
 ## 公开文本敏感自检（commit message / PR / Issue，2026-10-03 增补）
@@ -122,7 +122,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 
    **私有仓库例外（2026-11-23 用户立）**：`gh repo view --json isPrivate` 为 true 的仓库**不放任何许可协议**——**9b（创建 LICENSE）跳过、9n（CONTRIBUTING）跳过、9a 的版权段只写版权行与项目地址（不写许可证、不链 `LICENSE.md`）、9g 只校 README**，其余步骤（README 双语、About、VERSION/CHANGELOG、cache、敏感扫描）照做。**若私有仓里已经有 `LICENSE` / `LICENSE.md` / `LICENSE.txt` / `COPYING` / `NOTICE`，直接删掉并在汇报里写明删了哪个**——这是「不许放」，不是「放错类型」，不用征求确认。
 
-   **例外（跳过整个第 9 步）**：若当前仓库根目录名（`basename "$(git -C <目标工作区> rev-parse --show-toplevel)"`）为 `xhqing`——这是 GitHub 账号同名 Profile 仓库，仅含一个 `README.md` 用于在 GitHub 个人主页展示，非常规项目——**直接跳过本步全部检测（9a/9b/9c/9d/9e/9f/9g/9h/9i/9j/9k/9l/9m）与 `.commit-cache.md` 缓存读写**，不做任何 README/LICENSE/About 补全，直接进入第 10 步（自动衔接发版检测；无 `VERSION` 体系、不满足条件即跳过）与第 11 步汇报。
+   **例外（跳过整个第 9 步）**：若当前仓库根目录名（`basename "$(git -C <目标工作区> rev-parse --show-toplevel)"`）为 `carboncmdr`——这是 GitHub 账号同名 Profile 仓库，仅含一个 `README.md` 用于在 GitHub 个人主页展示，非常规项目——**直接跳过本步全部检测（9a/9b/9c/9d/9e/9f/9g/9h/9i/9j/9k/9l/9m）与 `.commit-cache.md` 缓存读写**，不做任何 README/LICENSE/About 补全，直接进入第 10 步（自动衔接发版检测；无 `VERSION` 体系、不满足条件即跳过）与第 11 步汇报。
 
    **9a. README 标配**（标记 `readme-standard`）：`README.md` 英文版 + `README_cn.md` 中文版，两版顶部 LOGO/徽章块一致并互链（英文版 `[简体中文](README_cn.md)`、中文版 `[English](README.md)`），底部有版权与许可证 + 署名方式 + 项目地址引用段。
    - **双语**：无 `README.md` → 创建英文版最小 README；无 `README_cn.md` → 基于 `README.md` 翻译创建中文版。
@@ -132,15 +132,15 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
      - `README_cn.md` 反向同理：以简体中文为主，必要的英文术语、代码、引用原文保留，不追求逐字纯净。
    - **LOGO**：`README.md` 无图片引用或图片不存在 → 按 LOGO 生成规则创建 `assets/logo.svg`，并在两版顶部插入 `<div align="center"><img ...></div>`（已有居中 div 则在其中插入）。
    - **徽章**：`README.md` 无 `img.shields.io` → 在 LOGO 下方插入徽章行并同步两版。
-   - **版权与署名**：两版底部缺「版权与许可证说明 + 署名方式 + 项目地址引用方式」→ 追加完整段（英文版 `## License & Attribution`，中文版 `## 版权与署名`）：① 版权 `Copyright (c) <年份> xhqing and contributors` + 许可证（链 `LICENSE.md`）；② 署名方式（致谢 + 保留版权声明 + 注明来源）；③ 项目地址引用（`origin` 的 GitHub URL，无 remote 则用 `https://github.com/<git user>/<目录名>`）。**版权人统一为 `xhqing and contributors` 格式；历史写法 `All Contributors` 由 9g 改为新格式，本步不重复扫描。**
+   - **版权与署名**：两版底部缺「版权与许可证说明 + 署名方式 + 项目地址引用方式」→ 追加完整段（英文版 `## License & Attribution`，中文版 `## 版权与署名`）：① 版权 `Copyright (c) <年份> carboncmdr and contributors` + 许可证（链 `LICENSE.md`）；② 署名方式（致谢 + 保留版权声明 + 注明来源）；③ 项目地址引用（`origin` 的 GitHub URL，无 remote 则用 `https://github.com/<git user>/<目录名>`）。**版权人统一为 `carboncmdr and contributors` 格式；历史写法 `All Contributors` 由 9g 改为新格式，本步不重复扫描。**
    - **项目类型推断**（定 Type 徽章 + LOGO 配色/emoji）：`package.json` 有 `engines.vscode` → VSCode Extension（`Type-VSCode%20Extension-0078D4`，蓝）；**项目自述为 agent（`AGENTS.md` 写明人格 / 职责，或 README 已挂 `Type-AI Agent` 徽章）→ AI Agent（`Type-AI%20Agent-FF1493`，按角色）**——**2026-11-09 用户立：性质看 `AGENTS.md` 自述 / README 徽章，不靠名字后缀推断；Agent 项目名一律 `<职责>-agent`（全小写）**；`package.json` 有 `main`/`exports` 且无上述特征 → Library（`Type-Library-9CF`，青）；否则 → Project（`Type-Project-lightgrey`，紫）。
    - **LOGO 生成**（`assets/logo.svg`）：640×200、圆角 `rx=28`、线性渐变、左侧大 emoji（按主题选，无把握用 `⚙️`）+ 项目名 + 副标题（`<类型> · <一句话描述>`）；结构对齐 `assistant-agent/assets/logo.svg` 模板。
    - **徽章组合**（标准三枚，固定为 **License / Version / Type**，不按 remote 区分数量、不依赖 remote）：① **License**——从 `LICENSE.md`/`package.json.license` 推断（MIT→`License-MIT-yellow`、Apache-2.0→`License-Apache_2.0-blue`、GPL-3.0→`License-GPL_v3-blue`，无则跳过本枚）；② **Version**——版本号取 `VERSION` 文件（VERSION 尚不存在时，按 9m「版本号取值顺序」兜底：`package.json` 顶层 `version` → 主 manifest 版本字段 → 已有 `CHANGELOG.md` 顶部最新实际版本标题 → `1.0.0`），徽章 URL 形如 `https://img.shields.io/badge/Version-<v>x.x.x-blue`（`<v>` 为可选前缀，版本号纯数字如 `1.2.3`）；③ **Type**——由上方「项目类型推断」定。三枚统一用静态 `badge` 端点（`img.shields.io/badge/...`），**不使用** `github/stars/`、`github/forks/`、`github/last-commit/` 等 GitHub 动态数值 / 时间徽章——这些随仓库变动的徽章不展示在 README，已存在的由第 9l 步负责清理。Version 徽章里的版本号后续由 9j（版本滞后 bump）/ 9k（版本号一致性同步）随 VERSION 一起更新。
-   - **访问量徽章已取消（2026-11-04 用户决定，取代 2026-08-16 的 Visitors 例外）**：团队仓库 README 里那枚指向 `xhqing/xhqing` 的 `traffic/badges/<repo>.json` 的 shields.io endpoint 访问量徽章**不再使用，9a 不补挂**。用户 2026-11-04 停用了集中式流量采集，采集工作流、脚本、`traffic/` 数据目录与全部 24 个仓库的徽章同批删除；数据源没了之后徽章只会显示冻结的旧值、文案却仍写「Visits/day (14d)」，属于展示不实数据。**存量里发现这枚徽章的由 9l 删除整行**（详见 9l）。标准徽章仍固定 License / Version / Type 三枚。
+   - **访问量徽章已取消（2026-11-04 用户决定，取代 2026-08-16 的 Visitors 例外）**：团队仓库 README 里那枚指向 `carboncmdr/carboncmdr` 的 `traffic/badges/<repo>.json` 的 shields.io endpoint 访问量徽章**不再使用，9a 不补挂**。用户 2026-11-04 停用了集中式流量采集，采集工作流、脚本、`traffic/` 数据目录与全部 24 个仓库的徽章同批删除；数据源没了之后徽章只会显示冻结的旧值、文案却仍写「Visits/day (14d)」，属于展示不实数据。**存量里发现这枚徽章的由 9l 删除整行**（详见 9l）。标准徽章仍固定 License / Version / Type 三枚。
    - **只补不删**：不改动用户已有的 LOGO/徽章/正文（**语言基调修正除外**：把 `README.md` 里「本该用英文却写成中文」的正文改为英文是允许的，特殊场景的中文保留不动）。README 双语 + LOGO + 徽章 + 版权署名段全齐 → 写 `<!-- commit-skill: readme-standard = ok -->` + 日期行。
 
    **9b. LICENSE.md**（标记 `license`）：根目录**只保留 `LICENSE.md`**，不与其它格式 license 文件重复。
-   - 无 `LICENSE.md` → 创建。**先按 `~/.pi/agent/docs/operations/license.md`「项目许可证与版权声明」节判定**：① **fork / copy 项目**（有上游仓库来历）→ 按「许可证继承」表定——上游与 MIT / CC BY 4.0 兼容则用 MIT / CC BY 4.0，**不兼容则原样继承上游许可证**（GPL 系就整份 GPL 全文，不降级、不替换、不询问）；② 自研项目 → 软件项目（含 agent 项目）用标准 MIT 全文，非软件项目（书籍 / 文章等以阅读为目的的文字）用 CC BY 4.0（官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文原样收录、**一字不加**——加了版权行或说明，GitHub 会识别成「Other」；版权声明行与许可要点写进两版 README 的版权段，见全局规则「两种许可证的文件怎么写」）；③ 既不是 fork、又无法判断软件 / 非软件时，暂停并向用户确认。版权声明行一律写 `Copyright (c) <年份> xhqing and contributors`；**fork 项目必须保留上游版权行，我们的行追加在它下面**（不替换）。已存在 `LICENSE.md` 的版权人写法统一由 9g 处理。
+   - 无 `LICENSE.md` → 创建。**先按 `~/.pi/agent/docs/operations/license.md`「项目许可证与版权声明」节判定**：① **fork / copy 项目**（有上游仓库来历）→ 按「许可证继承」表定——上游与 MIT / CC BY 4.0 兼容则用 MIT / CC BY 4.0，**不兼容则原样继承上游许可证**（GPL 系就整份 GPL 全文，不降级、不替换、不询问）；② 自研项目 → 软件项目（含 agent 项目）用标准 MIT 全文，非软件项目（书籍 / 文章等以阅读为目的的文字）用 CC BY 4.0（官方 `https://creativecommons.org/licenses/by/4.0/legalcode.txt` 全文原样收录、**一字不加**——加了版权行或说明，GitHub 会识别成「Other」；版权声明行与许可要点写进两版 README 的版权段，见全局规则「两种许可证的文件怎么写」）；③ 既不是 fork、又无法判断软件 / 非软件时，暂停并向用户确认。版权声明行一律写 `Copyright (c) <年份> carboncmdr and contributors`；**fork 项目必须保留上游版权行，我们的行追加在它下面**（不替换）。已存在 `LICENSE.md` 的版权人写法统一由 9g 处理。
    - 创建后、或 `LICENSE.md` 已存在时，若根目录还有其它格式 license 文件（`LICENSE`、`LICENSE.txt` 等）→ **删除冗余**，只留 `LICENSE.md`。
    - **已有 `LICENSE.md` 时也要校验类型是否与项目性质匹配（2026-11-11 增补，起因 blog 事故）**：跑 `python3 ~/.pi/agent/patch/license-check/license-check.py --repo <目标工作区>`——脚本按「谁消费它」判性质（软件 / 内容）并对照许可证，给出 `OK` / `MISMATCH` / `REVIEW`（fork 项目自动跳过，许可证随上游）。
      - **`MISMATCH`**（内容型项目挂 MIT，或软件项目挂 CC BY）→ **本次 `/commit` 不终止，但必须在本轮汇报里单列一条**：现为什么、按性质应为哪个、改法（`LICENSE.md` 换全文 + 徽章 + 版权段 + 两份 CONTRIBUTING + CHANGELOG + patch 版本发版，走一次修正 PR）。**许可证是法律性变更，不静默改、也不静默放过**——用户点头即按 blog 2026-11-11 那次的完整改动面执行。
@@ -176,21 +176,21 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - `.commit-cache.md`**不写 `automemory` 标记**（该标记在本约定下永久不出现）。
    - **边界**：若日后重新启用 AutoMemory，恢复本步检测逻辑即可（届时需同步恢复「例外④ AutoMemory 配置」与缓存段 `automemory` 标记示例）。
 
-   **9g. 版权人/署名引用名字统一**（标记 `attribution-name`）：README.md（英文版）、README_cn.md（中文版）、LICENSE.md 三份文件里，代表「本项目版权人 / 作者」身份的位置，统一写 `xhqing and contributors` 格式（口径见 `~/.pi/agent/docs/operations/license.md`）。与 9a/9b 互补——9a 只在「缺段则补」、9b 只在「创建 LICENSE」时写入该格式，**已存在文件里的历史写法由本步主动改写**。
-   - **触发**：所有项目（凡有 README/LICENSE 的都扫，与 9a/9b 一致）。`xhqing` Profile 仓库仍走第 9 步开头的例外、整个跳过，9g 不例外。
+   **9g. 版权人/署名引用名字统一**（标记 `attribution-name`）：README.md（英文版）、README_cn.md（中文版）、LICENSE.md 三份文件里，代表「本项目版权人 / 作者」身份的位置，统一写 `carboncmdr and contributors` 格式（口径见 `~/.pi/agent/docs/operations/license.md`）。与 9a/9b 互补——9a 只在「缺段则补」、9b 只在「创建 LICENSE」时写入该格式，**已存在文件里的历史写法由本步主动改写**。
+   - **触发**：所有项目（凡有 README/LICENSE 的都扫，与 9a/9b 一致）。`carboncmdr` Profile 仓库仍走第 9 步开头的例外、整个跳过，9g 不例外。
    - **扫描对象**（三份文件，不存在的跳过）：`README.md`、`README_cn.md`、`LICENSE.md`。
    - **扫描位置**（仅两类，避免误伤正文）：
-     1. **版权声明行**：`Copyright (c) <年份> <持有人>` / `Copyright <年份> <持有人>` / `© <年份> <持有人>` 等中英文变体——持有人位置 ≠ `xhqing and contributors` → 改为 `Copyright (c) <年份> xhqing and contributors`（保留原年份）。
-     2. **署名说明段**：README 的 `## License & Attribution` / `## 版权与署名` 段落内（LICENSE.md 一般无此段，只看版权声明行）——凡「作为本项目作者/版权人被引用」的位置 → 统一为 `xhqing`。
+     1. **版权声明行**：`Copyright (c) <年份> <持有人>` / `Copyright <年份> <持有人>` / `© <年份> <持有人>` 等中英文变体——持有人位置 ≠ `carboncmdr and contributors` → 改为 `Copyright (c) <年份> carboncmdr and contributors`（保留原年份）。
+     2. **署名说明段**：README 的 `## License & Attribution` / `## 版权与署名` 段落内（LICENSE.md 一般无此段，只看版权声明行）——凡「作为本项目作者/版权人被引用」的位置 → 统一为 `carboncmdr`。
    - **历史写法 `All Contributors` 一律改为新格式**（2026-11-08 用户立，旧口径废止）：它是集合概念，不构成《最高人民法院关于审理著作权民事纠纷案件适用法律若干问题的解释》（法释〔2002〕31 号）第七条所称「署名的自然人、法人或者非法人组织」，拿不到「署名即视为权利人」的推定，也不含任何可追溯标识。存量项目「按批次迁移」正是靠本步在每次 `/commit` 时顺带完成。
    - **不改（排除清单）**：
-     - **GitHub 仓库地址里的 user**（如 `github.com/xhqing/repo` 中的 `xhqing`）——仓库归属事实、非版权人；改了会让链接指向不存在的仓库、失效；
+     - **GitHub 仓库地址里的 user**（如 `github.com/carboncmdr/repo` 中的 `carboncmdr`）——仓库归属事实、非版权人；改了会让链接指向不存在的仓库、失效；
      - **Agent 名称**（9d 写入的 Atlas / Kit / apply-agent 等，含拟人名与简洁名）——角色身份、非版权人，与 9d 冲突；
      - **第三方依赖/工具署名**（依赖库自带的版权声明，如上游 fork 保留的原作者）——非本项目版权人；
      - **项目名本身**。
    - **判定方式**：由 CC 语义判断「该位置是否代表本项目版权人/作者」（非纯正则）；**拿不准的保留不动并在汇报里列出**，不擅自改。
    - **不写 `and contributors`**：项目当前不接受外部贡献（2026-11-08 用户明确）；日后接收他人实质贡献再补，或另立 CLA。
-   - 三份文件均为新格式（版权人/署名引用位置已是 `xhqing and contributors` 或无可改位置）→ 写 `<!-- commit-skill: attribution-name = ok -->` + 日期行。
+   - 三份文件均为新格式（版权人/署名引用位置已是 `carboncmdr and contributors` 或无可改位置）→ 写 `<!-- commit-skill: attribution-name = ok -->` + 日期行。
 
    **9h. 英文版 README 跳转中文版链接文字**（标记 `readme-link-text`）：英文版 `README.md` 里指向中文版（`README_cn.md`）的跳转链接，其呈现文字统一为「简体中文」，不允许只写「中文」两个字。与 9a 互补——9a 管「两版是否互链」，本步专门校正「英文版里跳转中文版的链接文字是否符合规范」。
    - **触发/前置**：`README.md` 与 `README_cn.md` 均存在。缺任一 → 跳过、不记录（由 9a 先补齐双语，下次 `/commit` 再检测本步）。
@@ -200,26 +200,26 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - 链接文字已是「简体中文」→ 写 `<!-- commit-skill: readme-link-text = ok -->` + 日期行。
 
    **9i. 仓库 Sponsors 按钮**（标记 `repo-sponsors`）：确保 GitHub 仓库页会显示 Sponsor 按钮（仓库主页右侧「Sponsor this project」按钮，由 `FUNDING.yml` 驱动，区别于 README 里自定义的赞助块 / 收款码）。
-   - **机制**：Sponsor 按钮由 `FUNDING.yml` 驱动，文件可放在仓库根目录或 `.github/` 子目录。`<username>/.github` 仓库的 `FUNDING.yml` 会作为该用户**所有仓库的默认 sponsor 配置**（除非某仓库自己有 `FUNDING.yml` 覆盖）。按全局 `~/.pi/agent/AGENTS.md` 约定，**统一只在 `xhqing/.github` 仓库放一份 `github: xhqing`**，不在每个项目里单独放 `.github/FUNDING.yml`——赞助配置不是项目主体内容。
+   - **机制**：Sponsor 按钮由 `FUNDING.yml` 驱动，文件可放在仓库根目录或 `.github/` 子目录。`<username>/.github` 仓库的 `FUNDING.yml` 会作为该用户**所有仓库的默认 sponsor 配置**（除非某仓库自己有 `FUNDING.yml` 覆盖）。按全局 `~/.pi/agent/AGENTS.md` 约定，**统一只在 `carboncmdr/.github` 仓库放一份 `github: carboncmdr`**，不在每个项目里单独放 `.github/FUNDING.yml`——赞助配置不是项目主体内容。
    - **前置**：`gh` 已认证（`gh auth status`）。未认证 → 跳过、不记录、如实报告（如「gh 未认证，跳过 Sponsors 检测」）。
    - **检测**（判断当前仓库在 GitHub 上是否会显示 Sponsor 按钮，二者任一满足即「就绪」）：
      1. 当前仓库有自己的 `FUNDING.yml`（`.github/FUNDING.yml` 或根目录 `FUNDING.yml`）且含有效 sponsor 键（`github:` / `patreon:` / `ko_fi:` / `buy_me_a_coffee:` / `open_collective:` / `custom:` 任一）→ 已就绪（尊重现状，不主动移除；按全局约定 agent 项目不应有，但本步不负责清理）；
-     2. 否则查全局 `xhqing/.github` 仓库的 `FUNDING.yml`（根目录或 `.github/` 子目录）是否存在且含有效 sponsor 键（约定为 `github: xhqing`）→ 存在则已就绪（默认配置对该用户所有 GitHub 仓库生效）。
-   - **未就绪则修复**（两者皆无）：按全局约定，**通过 `gh api` 在 `xhqing/.github` 仓库创建 / 更新 `FUNDING.yml`**，内容为 `github: xhqing` + 注释模板（赞助平台说明 + 文档链接 + 其它平台注释行）。用 `gh api -X PUT repos/xhqing/.github/contents/FUNDING.yml -f message="Add FUNDING.yml for GitHub Sponsors" -f content="<base64 编码的内容>"`（若该文件已存在但内容不含有效 sponsor 键，先 GET 取 `sha`，再带上 `-f sha=<sha>` 更新）。这是**跨仓库远程写操作**（写的是 `xhqing/.github` 而非当前项目，区别于本 skill 其它只动当前项目的步骤），但内容确定、是全局默认配置、符合用户「让所有仓库都显示 Sponsor 按钮」的意图，直接执行；创建 / 更新失败（网络 / 权限等）→ 如实报告，不强行重试、不动当前项目文件。
-   - 已就绪（检测通过）或修复成功后 → 写 `<!-- commit-skill: repo-sponsors = ok -->` + 日期行（注明「全局默认 `xhqing/.github/FUNDING.yml` 就绪」或「当前仓库自有 FUNDING.yml」）。
+     2. 否则查全局 `carboncmdr/.github` 仓库的 `FUNDING.yml`（根目录或 `.github/` 子目录）是否存在且含有效 sponsor 键（约定为 `github: carboncmdr`）→ 存在则已就绪（默认配置对该用户所有 GitHub 仓库生效）。
+   - **未就绪则修复**（两者皆无）：按全局约定，**通过 `gh api` 在 `carboncmdr/.github` 仓库创建 / 更新 `FUNDING.yml`**，内容为 `github: carboncmdr` + 注释模板（赞助平台说明 + 文档链接 + 其它平台注释行）。用 `gh api -X PUT repos/carboncmdr/.github/contents/FUNDING.yml -f message="Add FUNDING.yml for GitHub Sponsors" -f content="<base64 编码的内容>"`（若该文件已存在但内容不含有效 sponsor 键，先 GET 取 `sha`，再带上 `-f sha=<sha>` 更新）。这是**跨仓库远程写操作**（写的是 `carboncmdr/.github` 而非当前项目，区别于本 skill 其它只动当前项目的步骤），但内容确定、是全局默认配置、符合用户「让所有仓库都显示 Sponsor 按钮」的意图，直接执行；创建 / 更新失败（网络 / 权限等）→ 如实报告，不强行重试、不动当前项目文件。
+   - 已就绪（检测通过）或修复成功后 → 写 `<!-- commit-skill: repo-sponsors = ok -->` + 日期行（注明「全局默认 `carboncmdr/.github/FUNDING.yml` 就绪」或「当前仓库自有 FUNDING.yml」）。
 
    **9j. 版本滞后检测（提示制，2026-09-06 改）**（不写缓存标记、每次 `/commit` 必查）：检测 `VERSION` 标注的当前版本是否已落后于代码实际进度——若该版本**已经在 GitHub Release 发布**（该版本号对应的 Release / tag 已存在），且仓库里**该版本之后又有新的提交**，说明代码已往前走但版本号没跟上。**检测到滞后时不就地修改任何文件**（版本号修改归 bump skill 在 main 上统一执行——功能分支禁止碰版本号，就地 bump 会写进功能分支违反并行纪律），改为**在汇报中按新提交内容性质分流报告并指引**（2026-10-13 修订）——先判定该版本之后的新提交里是否含 fix / feat 前缀的提交（判定口径同第 10 步）：**含** → 报告「版本滞后 N 个待发布提交」，说明满足条件时由本流程第 10 步自动衔接 `/bump` → `/add` → `/commit` → `/release` 完成发版（2026-10-02 起，「不要提示我 bump」；本项因前置不满足未被自动处理时，手动执行 `/bump`）；**不含（纯文档 / 杂事等非功能类）** → **不算需要处理的滞后**：说明「自上一版本以来 N 个新提交均为非功能类改动，按 2026-10-13 用户规则不触发发版、无需处理；确需发版可手动 `/bump` / `/release`」——不列滞后问题、不指引自动发版。与第 9k 步互补：9k 管横向（各文件版本号与 `VERSION` 对齐），本步管纵向（`VERSION` 是否落后于已发布进度，提示发版路径）。
    - **触发 / 前置**：项目根有 `VERSION` 文件 + 有 `origin` 指向 `github.com` + `gh` 已认证（`gh auth status`）+ 第 8 步 push 成功。任一不满足 → 跳过、不记录（如「无 `VERSION` / 无 GitHub remote / push 未成功，跳过版本滞后检测」）。
    - **检测逻辑**：
      1. 读 `VERSION` 取基准版本号（trim 首尾空白 / 换行），如 `2.1.0`。
-     2. 查该版本**是否已在 GitHub Release 发布**：先 `gh release view "v<版本>" -R <origin 的 owner/repo>`（仓库惯用 `v` 前缀 tag）；提示 not found 则再试不带 `v` 的 `gh release view "<版本>" -R <owner>/<repo>`。任一能查到 → 该版本已发布；都查不到 → **未发布，版本未滞后**（`VERSION` 指向尚未发布的下一版），正常通过。**必须显式带 `-R`**：仓库同时有 `origin` 与 `upstream` 两个 remote 时（如 cmux：origin=xhqing/cmux、upstream=manaflow-ai/cmux），gh 不按 origin 认，实测会把本仓库解析成上游——查上游的 Release 必然 not found，把本仓库已发布且有产物的版本误判成未发布（2026-11-17 实测）。
+     2. 查该版本**是否已在 GitHub Release 发布**：先 `gh release view "v<版本>" -R <origin 的 owner/repo>`（仓库惯用 `v` 前缀 tag）；提示 not found 则再试不带 `v` 的 `gh release view "<版本>" -R <owner>/<repo>`。任一能查到 → 该版本已发布；都查不到 → **未发布，版本未滞后**（`VERSION` 指向尚未发布的下一版），正常通过。**必须显式带 `-R`**：仓库同时有 `origin` 与 `upstream` 两个 remote 时（如 cmux：origin=carboncmdr/cmux、upstream=manaflow-ai/cmux），gh 不按 origin 认，实测会把本仓库解析成上游——查上游的 Release 必然 not found，把本仓库已发布且有产物的版本误判成未发布（2026-11-17 实测）。
      3. 该版本已发布 → 查仓库里**该版本 tag 之后是否有新提交**：先确保本地有该 tag（`git -C <目标工作区> fetch --tags`，浅克隆 / 未 fetch 标签时必要），再 `git -C <目标工作区> rev-list --count <实际tag>..HEAD`，结果 > 0 → 有新提交；结果 = 0 → 该版本发布后无改动，正常通过。
      4. 两者同时满足 → **代码有前进**：按上条分流报告——含 fix / feat 前缀的提交 → 报「版本滞后 N 个待发布提交」（当前 VERSION / 最新已发布版本 / 待发布提交数），由第 10 步自动衔接发版链（2026-10-02 起）；均为非功能类 → 报「非功能类新提交 N 个，不发版、无需处理」（2026-10-13 起）。**本步不改文件、不就地 bump。**
    - **不写缓存标记**：版本滞后状态随每次提交 / 每次发版动态变化，**每次 `/commit` 都要重新查**，故 `.commit-cache.md`**不写 `version-staleness` 标记**、永不跳过本步。
-   - **例外**：当前仓库根目录名为 `xhqing`（Profile 仓库）→ 随第 9 步开头例外整个跳过，9j 不例外。
+   - **例外**：当前仓库根目录名为 `carboncmdr`（Profile 仓库）→ 随第 9 步开头例外整个跳过，9j 不例外。
 
    **9k. 版本号一致性检测与同步**（不写缓存标记、每次 `/commit` 必查）：检测 `VERSION` 与项目里各处版本号是否**横向一致**——`VERSION` 是唯一权威源（对齐全局 `~/.pi/agent/docs/workflows/release.md`「版本信息一致性」规则），其余涉及版本号的文件若与 `VERSION` 不一致，则**以 `VERSION` 为准自动同步**（不动 `VERSION` 自身）。与 9j 互补：9j 管纵向（`VERSION` 是否落后于已发布进度、必要时向上 bump 并同步各文件），本步管横向（`VERSION` 与各文件版本号是否对齐、以 `VERSION` 为准补齐）；两者都在 push 之后、都不阻塞、都不写缓存标记、都每次必查。**本步排在 9j 之后**：若 9j 已 bump `VERSION` 并同步各文件，则本步复查时各处应已一致、无需再改；若 9j 未触发（`VERSION` 未滞后），但某文件版本号偏离了 `VERSION`（典型如手动改了 `VERSION` 但 `package.json` / `CHANGELOG` 未跟上），则由本步补齐。
-   - **触发 / 前置**：项目根有 `VERSION` 文件（本步只比对本地文件，**不要求** `origin` / `gh` / push 成功——push 失败也照常检测）。无 `VERSION` → 跳过、不记录、不同步。`xhqing` Profile 仓库随第 9 步开头例外整个跳过。
+   - **触发 / 前置**：项目根有 `VERSION` 文件（本步只比对本地文件，**不要求** `origin` / `gh` / push 成功——push 失败也照常检测）。无 `VERSION` → 跳过、不记录、不同步。`carboncmdr` Profile 仓库随第 9 步开头例外整个跳过。
    - **检测逻辑**：
      1. 读 `VERSION` 取**基准版本号**（trim 首尾空白/换行），如 `2.1.1`。
      2. **允许前缀差异**：剥离前导的 `v` / `Version` / `"version":` 等修饰性前缀与引号、标点后，比较核心的 major.minor.patch 三段数字逐一相同即视为一致（如 `v2.1.1`、`Version 2.1.1`、`"version": "2.1.1"` 与 `2.1.1` 均算一致）；后缀（`-beta`、`-rc.1`、`+build` 等 pre-release / build metadata）不属于前缀、不自动豁免，需判断是否为有意区分。
@@ -240,15 +240,15 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
        5. **README**（`README.md` / `README_cn.md`）：**显式声明当前版本**的位置（「Current version: x」「当前版本：x」、版本徽章里的版本号）——存在才改为基准版本号；不抓 changelog 历史版本、不抓依赖版本、不抓安装命令示例。
    - **不写缓存标记**：版本号一致性状态随每次改动动态变化，**每次 `/commit` 都要重新查**，故 `.commit-cache.md`**不写 `version-consistency` 标记**、永不跳过本步。
 
-      **9l. README 徽章组合合规**（标记 `readme-badges`）：`README.md`（英文版）、`README_cn.md`（中文版）的徽章行必须符合新规矩——**标准徽章固定为 License / Version / Type 三枚**（静态 `img.shields.io/badge/...` 端点），**不得包含 Forks / Stars / Last Commit 等 GitHub 动态数值 / 时间徽章**（即 URL 路径含 `github/forks/`、`github/stars/`、`github/last-commit/` 的徽章，含 `?style=social` 等参数变体）。**遗留的访问量徽章按违规处理（2026-11-04 起）**：URL 为 shields.io endpoint 且指向 `raw.githubusercontent.com/xhqing/xhqing/main/traffic/badges/` 下 JSON 的那一枚（旧版的 Visitors 访问量徽章，详见 9a）——采集已停用、数据目录已删，留着等于展示失效数据，**删除整行**。与 9a 互补——9a 管「该有的徽章是否齐全」（其「徽章组合」用静态三枚、不添加动态徽章），本步专门清理「已存在的动态徽章」。
-   - **触发**：所有项目（凡有 README 的都扫，与 9a 一致）。`xhqing` Profile 仓库仍走第 9 步开头的例外、整个跳过，9l 不例外。
+      **9l. README 徽章组合合规**（标记 `readme-badges`）：`README.md`（英文版）、`README_cn.md`（中文版）的徽章行必须符合新规矩——**标准徽章固定为 License / Version / Type 三枚**（静态 `img.shields.io/badge/...` 端点），**不得包含 Forks / Stars / Last Commit 等 GitHub 动态数值 / 时间徽章**（即 URL 路径含 `github/forks/`、`github/stars/`、`github/last-commit/` 的徽章，含 `?style=social` 等参数变体）。**遗留的访问量徽章按违规处理（2026-11-04 起）**：URL 为 shields.io endpoint 且指向 `raw.githubusercontent.com/carboncmdr/carboncmdr/main/traffic/badges/` 下 JSON 的那一枚（旧版的 Visitors 访问量徽章，详见 9a）——采集已停用、数据目录已删，留着等于展示失效数据，**删除整行**。与 9a 互补——9a 管「该有的徽章是否齐全」（其「徽章组合」用静态三枚、不添加动态徽章），本步专门清理「已存在的动态徽章」。
+   - **触发**：所有项目（凡有 README 的都扫，与 9a 一致）。`carboncmdr` Profile 仓库仍走第 9 步开头的例外、整个跳过，9l 不例外。
    - **扫描对象**（两份文件，不存在的跳过）：`README.md`、`README_cn.md`。
-   - **检测**：扫描徽章行里所有 `img.shields.io` 徽章，命中 URL 路径含 `github/forks/`、`github/stars/`、`github/last-commit/` 之一的 → 视为违规徽章；**URL 含 `xhqing/xhqing/main/traffic/badges/` 的 endpoint 徽章（遗留访问量徽章）同样视为违规**——彩色 endpoint 徽章指向的 JSON 已随采集停用而删除，属失效展示。
+   - **检测**：扫描徽章行里所有 `img.shields.io` 徽章，命中 URL 路径含 `github/forks/`、`github/stars/`、`github/last-commit/` 之一的 → 视为违规徽章；**URL 含 `carboncmdr/carboncmdr/main/traffic/badges/` 的 endpoint 徽章（遗留访问量徽章）同样视为违规**——彩色 endpoint 徽章指向的 JSON 已随采集停用而删除，属失效展示。
    - **修正**：删除该违规徽章所在的整行 markdown（形如 `![...](https://img.shields.io/github/stars/...)`），其余徽章（License / Version / Type 及其它合规徽章）/ LOGO / 正文一律保留。**本步突破 9a「只补不删」原则，仅针对上述动态徽章与遗留访问量徽章删除**——不删其它徽章、不删 LOGO、不动正文。
    - 两份文件均无上述三类违规徽章（或某份文件不存在）→ 写 `<!-- commit-skill: readme-badges = ok -->` + 日期行。
 
    **9m. CHANGELOG.md 与 VERSION 文件**（标记 `changelog-version`）：**任何项目都必须有 `CHANGELOG.md` 与 `VERSION` 两个文件**（2026-08-03 用户立）——它们是「CHANGELOG 记录纪律」「版本信息一致性」规则的落地载体（这两条规则现无条件生效、无缺省豁免），也是 9j 版本滞后检测、9k 版本号一致性检测的检测对象。
-   - **触发**：所有项目（除 `xhqing` Profile 仓库随第 9 步开头例外整个跳过外，9m 不例外）。
+   - **触发**：所有项目（除 `carboncmdr` Profile 仓库随第 9 步开头例外整个跳过外，9m 不例外）。
    - **本步与 9j/9k 的关系**：本步排在 9j/9k 之后。首次 `/commit` 若项目缺 `VERSION`，9j/9k 按「无 VERSION」跳过、由本步创建；自下次 `/commit` 起 9j/9k 正常执行。
    - **版本号取值顺序**（新建时共用）：① `package.json` 顶层 `version`；② 主 manifest 的版本字段（`manifest.json` / `pyproject.toml`（`version = "x"`）/ `Cargo.toml`（`version = "x"`）/ `*.csproj`（`<Version>x</Version>`））；③ 已有的 `CHANGELOG.md` 顶部最新实际版本标题（仅建 `VERSION` 时可用，`CHANGELOG.md` 尚不存在则跳过）；④ 以上皆无 → `1.0.0`。
    - **无 `VERSION` → 新建**：文件内容为纯数字版本号（无 `v` 前缀）+ 换行（如 `1.0.0\n`）。
@@ -257,7 +257,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
    - 新建 / 确认存在后 → 写 `<!-- commit-skill: changelog-version = ok -->` + 日期行。
 
    **9n. CONTRIBUTING 文件**（标记 `contributing`）：每个项目必须有 `CONTRIBUTING.md`（英文）与 `CONTRIBUTING_cn.md`（中文），写清两件事——① 贡献者的版权归贡献者本人（提交 PR 不构成著作权转让）；② 提交 PR 即视为按项目许可证授权本项目使用、修改、再分发其贡献。口径见全局 `~/.pi/agent/AGENTS.md`「贡献者版权与许可」节（2026-11-09 用户立）。
-   - **触发**：所有项目（与 9a/9b 一致）。`xhqing` Profile 仓库随第 9 步开头例外整个跳过。
+   - **触发**：所有项目（与 9a/9b 一致）。`carboncmdr` Profile 仓库随第 9 步开头例外整个跳过。
    - **⚠️ 第一步永远是「读 `LICENSE.md` 判定项目实际许可证」，不是假设 MIT**（2026-11-09 用户立，起因：一个批量脚本硬编码 MIT，把 `cmux` 的 GPL-3.0-or-later 和 `ToolCallingRules` 的 PolyForm Noncommercial 都写成了 MIT——前者误导贡献者以为可商用，后者与项目「禁止商用」直接矛盾）。按 `~/.pi/agent/patch/contributing-template/README.md` 的映射表确定许可证名称；**认不出的许可证 → 暂停问用户，不得猜**。
    - **检测**：两个文件是否都存在、是否含上述两个关键要素、是否还有未替换的 `{{LICENSE_NAME}}`、声明的许可证是否与 `LICENSE.md` 一致。
      - **缺任一文件** → 从 `~/.pi/agent/patch/contributing-template/` 拷对应文件，**并把 `{{LICENSE_NAME}}` 替换成上一步判定出的实际许可证名称**（不替换就是错的）。**不要重新编写模板正文**——「著作权转让须订立书面合同，而提交 PR 不构成合同」这类措辞是刻意写死的，自由发挥容易把法律含义写歪。
@@ -309,7 +309,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 
 11. **收尾的 `git status`（2026-09-05 用户立；2026-09-21 加工具强制；**2026-11-09 改版：不再要 AI 手贴**）**：**默认不需要你在回复里贴 `git status`**——授权 commit（带 `# AI_AUTHORIZED_COMMIT` 标记的 `git commit`）之后，pi 端扩展 `git-status-guard.ts` 会在 run 收尾（`agent_settled`）自己把实测结果写成一条**持久记录**：收集本次 run 触及的全部 git 目标目录（命令里出现过的 `git -C <path>` 与 `cd <path>`），逐个实测 `git status`，用 `appendEntry` 写进聊天记录、用 `registerEntryRenderer` 渲染成卡片。该记录**不参与 LLM 上下文**（官方文档：custom entries do NOT participate in LLM context），所以既省 token、也不污染后续轮次，且事后可回看。
 
-    - **为什么改**：手贴费输出 token、可能编造、还会撞上 TUI 流式渲染的残影（2026-11-09 实测：代码块在屏幕上多出一行 `Your branch is`，见 xhqing/pi-harness#61），让用户误以为消息内容有错。改成由扩展统一出权威记录后，这三个问题一起消失。
+    - **为什么改**：手贴费输出 token、可能编造、还会撞上 TUI 流式渲染的残影（2026-11-09 实测：代码块在屏幕上多出一行 `Your branch is`，见 carboncmdr/pi-harness#61），让用户误以为消息内容有错。改成由扩展统一出权威记录后，这三个问题一起消失。
     - **你仍可主动贴**（可选）：若贴了 `>> git status` 代码块，内容必须来自真实执行并与实测一致——不符会被整体替换并加警示行。
     - **worktree / 多仓库场景**：用 `git -C <目标工作区>` 形式的命令即可，扩展会把它记进目标目录列表（一次 run 动多个仓库也能逐个汇报）。
     - **记录末尾带红/绿总结（2026-11-11 用户立）**：逐个仓库核对「local main 与 origin/main 是否同步」（基于本地 origin/main 缓存做 `rev-list --left-right --count`，不联网 fetch）与「是否存在未提交内容」，逐行列出——问题仓库排前面、红色，干净的排后面、绿色。一次 run 动十几个仓库时，先看这段总结就知道哪几个没收拾干净；你在回复里不必重复罗列这批仓库，指一句总结即可。
@@ -347,7 +347,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 - Agent 名称：已写入 README（<名字>，YYYY-MM-DD）
 
 <!-- commit-skill: attribution-name = ok -->
-- 版权人/署名引用名字：已统一为 `xhqing and contributors`（YYYY-MM-DD 确认）
+- 版权人/署名引用名字：已统一为 `carboncmdr and contributors`（YYYY-MM-DD 确认）
 
 <!-- commit-skill: contributing = ok -->
 - CONTRIBUTING.md / CONTRIBUTING_cn.md：已存在且含「贡献者保留著作权」+「按项目许可证授权」两要素（YYYY-MM-DD 确认）
@@ -356,7 +356,7 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 - 英文版 README 跳转中文版链接文字：已统一为「简体中文」（YYYY-MM-DD 确认）
 
 <!-- commit-skill: repo-sponsors = ok -->
-- 仓库 Sponsors 按钮：已就绪（xhqing/.github 全局默认 FUNDING.yml，YYYY-MM-DD 确认）
+- 仓库 Sponsors 按钮：已就绪（carboncmdr/.github 全局默认 FUNDING.yml，YYYY-MM-DD 确认）
 
 <!-- commit-skill: readme-badges = ok -->
 - README 徽章：徽章组合合规（License/Version/Type 三枚，不含 Forks/Stars/Last Commit，也不含已取消的访问量徽章）（YYYY-MM-DD 确认）
@@ -375,9 +375,9 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 - `github-about` 标记：第 9c 步补全 About（或检测发现已配）后写入。
 - `agent-persona` 标记：第 9d 步检测到 README 已有名称（拟人名 / 简洁名，或新起并写入）后写入；仅 `README.md` 带 `Type-AI Agent` 徽章（或 `AGENTS.md` 自述为 agent）的项目适用。
 - `automemory` 标记：**永久不写入**——9e 已随全局 AutoMemory 禁用而永久跳过（详见第 9e 步），缓存段不再出现该标记。
-- `attribution-name` 标记：第 9g 步检测到 README（中英两版）与 LICENSE.md 的版权人/署名引用名字均已统一为 `xhqing and contributors` 格式（或无可改位置）后写入。
+- `attribution-name` 标记：第 9g 步检测到 README（中英两版）与 LICENSE.md 的版权人/署名引用名字均已统一为 `carboncmdr and contributors` 格式（或无可改位置）后写入。
 - `readme-link-text` 标记：第 9h 步检测到英文版 `README.md` 里指向 `README_cn.md` 的跳转链接文字已是「简体中文」（或英文版暂无该链接、留待 9a 补）后写入。
-- `repo-sponsors` 标记：第 9i 步检测到 Sponsor 按钮配置就绪（当前仓库自有 `FUNDING.yml`，或全局 `xhqing/.github/FUNDING.yml` 默认配置生效）或修复成功后写入。
+- `repo-sponsors` 标记：第 9i 步检测到 Sponsor 按钮配置就绪（当前仓库自有 `FUNDING.yml`，或全局 `carboncmdr/.github/FUNDING.yml` 默认配置生效）或修复成功后写入。
 - `readme-badges` 标记：第 9l 步检测到 README（中英两版）徽章组合合规——标准三枚（License / Version / Type）齐全且不含 Forks / Stars / Last Commit 等动态徽章（访问量徽章已于 2026-11-04 取消，遗留的按违规处理；或某份文件不存在）后写入。
 - `changelog-version` 标记：第 9m 步检测到项目根已有 `CHANGELOG.md` 与 `VERSION` 两个文件（或缺失时新建完成）后写入。
 - `version-staleness` 标记：**永不写入**——9j 版本滞后检测反映 `VERSION` 当前是否落后于代码进度，状态随每次提交 / 每次发版动态变化，每次 `/commit` 都要重新查 GitHub Release + git log，**不缓存、不跳过**。
@@ -394,11 +394,11 @@ commit message、PR title / body、Issue 文本都是**公开文本**——commi
 - 敏感内容扫描、cache 检测**均在 `git commit` 之前执行一次**（针对暂存区已有内容），是 commit 前的两项硬性检测；`git commit` 之后不再重复。（版本号一致性检测已移至 push 后第 9k 步，不阻塞提交。）
 - 禁止 `git push --force`、`git reset --hard` 等破坏性操作。
 - **无远程仓库时**：第 8 步检测到 `git remote -v` 为空，会用 `gh repo create <目录名> --public --source=. --remote=origin --push` 主动创建公开 GitHub 仓库并推送（需 `gh` 已认证；未认证或创建失败则如实报告、跳过）。
-- 不随意删除文件；处理敏感内容由用户自行完成。编辑/删除项目文件的**例外仅九类**：① README/LICENSE/CONTRIBUTING 标配补全（可编辑 `README.md`/`README_cn.md` 顶部 LOGO/徽章居中块 + 移除 Forks/Stars/Last Commit 等动态徽章（第 9l 步；访问量徽章已于 2026-11-04 取消，遗留的按违规删除） + persona 说明块 + 底部版权署名段 + 版权人/署名引用名字统一为 `xhqing and contributors` 格式（第 9g 步）+ 语言基调修正（把 `README.md` 里「本该用英文却写成中文」的正文改为英文，特殊场景的中文保留不动）+ 英文版跳中文版链接文字统一为「简体中文」（第 9h 步）、创建 `assets/logo.svg`、创建 `LICENSE.md`、**删除冗余的其它格式 license 文件**只保留 `LICENSE.md`）；② 项目根 `.commit-cache.md` 写入缓存标记或「敏感扫描白名单」条目（不存在则新建；白名单条目仅按用户明确确认追加，见第 2 步）；③ 全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」追加新 agent 行（仅 9d 起名时，不改已有行）；④ cache 检测（第 3 步检测到的 cache 文件/目录可新增进 `.gitignore`）；⑤ 版本滞后提示（第 9j 步）——检测到 VERSION 滞后时只报告（新提交含 fix / feat 前缀的提交时第 10 步会据此自动衔接 bump 链条完成发版；纯文档 / 杂事 / 只改测试与流水线的不发版、不算问题——2026-11-25 修订），不就地修改文件；⑥ 版本号一致性同步（第 9k 步）——检测到 VERSION 与各文件版本号不一致时，以 VERSION 为唯一权威，更新 `package.json`/`package-lock.json`/`CHANGELOG.md`/主 manifest/README 的版本号到与 VERSION 一致（不动 VERSION 自身）；⑦ 新建 `CHANGELOG.md` 与 `VERSION` 文件（第 9m 步）——检测到项目缺这两个文件时按 9m 规则创建；⑧ **第 10 步自动衔接的 bump 链条**（2026-10-02 起）——版本号载体文件的改动由 `/bump` 环节按其 skill 职责执行。其余文件及 `.gitignore` 其它部分严禁改动/删除。
+- 不随意删除文件；处理敏感内容由用户自行完成。编辑/删除项目文件的**例外仅九类**：① README/LICENSE/CONTRIBUTING 标配补全（可编辑 `README.md`/`README_cn.md` 顶部 LOGO/徽章居中块 + 移除 Forks/Stars/Last Commit 等动态徽章（第 9l 步；访问量徽章已于 2026-11-04 取消，遗留的按违规删除） + persona 说明块 + 底部版权署名段 + 版权人/署名引用名字统一为 `carboncmdr and contributors` 格式（第 9g 步）+ 语言基调修正（把 `README.md` 里「本该用英文却写成中文」的正文改为英文，特殊场景的中文保留不动）+ 英文版跳中文版链接文字统一为「简体中文」（第 9h 步）、创建 `assets/logo.svg`、创建 `LICENSE.md`、**删除冗余的其它格式 license 文件**只保留 `LICENSE.md`）；② 项目根 `.commit-cache.md` 写入缓存标记或「敏感扫描白名单」条目（不存在则新建；白名单条目仅按用户明确确认追加，见第 2 步）；③ 全局 `~/.pi/agent/docs/agents-registry.md` 的「智能体命名注册表」追加新 agent 行（仅 9d 起名时，不改已有行）；④ cache 检测（第 3 步检测到的 cache 文件/目录可新增进 `.gitignore`）；⑤ 版本滞后提示（第 9j 步）——检测到 VERSION 滞后时只报告（新提交含 fix / feat 前缀的提交时第 10 步会据此自动衔接 bump 链条完成发版；纯文档 / 杂事 / 只改测试与流水线的不发版、不算问题——2026-11-25 修订），不就地修改文件；⑥ 版本号一致性同步（第 9k 步）——检测到 VERSION 与各文件版本号不一致时，以 VERSION 为唯一权威，更新 `package.json`/`package-lock.json`/`CHANGELOG.md`/主 manifest/README 的版本号到与 VERSION 一致（不动 VERSION 自身）；⑦ 新建 `CHANGELOG.md` 与 `VERSION` 文件（第 9m 步）——检测到项目缺这两个文件时按 9m 规则创建；⑧ **第 10 步自动衔接的 bump 链条**（2026-10-02 起）——版本号载体文件的改动由 `/bump` 环节按其 skill 职责执行。其余文件及 `.gitignore` 其它部分严禁改动/删除。
 - **remote main 禁止直接 push（分支保护）或 push 被 non-fast-forward 拒绝时**：不再只作指引，自动走 PR 兜底通道（建分支 → push 分支 → 建 PR → enable auto-merge，CI 绿后自动 squash 合并，见第 8 步）；PR squash 合并后本地 main 由第 9z 步自动对齐并清理已合并分支（非破坏性命令，异常即停交人工），仅 9z 异常 / 超时的场景才由用户决定。
 - 推送冲突或错误如实报告，不自行破坏性解决。
 - **第 11 步的 `git status` 由工具强制且不用 AI 手贴**（pi 端 `~/.pi/agent/extensions/git-status-guard.ts`，2026-09-21 立；2026-11-09 改版）：授权 commit 后——AI 没贴 → 扩展在 run 收尾把实测结果写成**持久记录**（`appendEntry`，只进聊天记录、**不参与 LLM 上下文**，多仓库逐个列），记录**末尾自动附红/绿仓库总结**（local main 与 origin/main 是否同步 + 是否有未提交内容，2026-11-11 立）；AI 贴了 → 与实测比对，不符即整体替换，且同样补一条总结记录。AI 不必为了让扩展有东西可展示而手贴 status。
 
 ## 汇报
 
-报告提交与推送结果：**工作区（主工作区 / worktree 绝对路径）与分支名**、本次提交的暂存区文件清单（按新增、修改、删除分组）、commit hash、分支名、远程仓库地址、推送是否成功、推送的提交范围（如适用）；**功能 / 杂事 / bump 分支场景加报**：分支推送结果（分支名、推送范围）、建 PR 结果（新建 PR 的 URL，或已有 open PR 的链接）与 auto-merge 状态（已启用，CI 绿自动合并）、9z 等待与对齐结果（PR 是否已合并 / 等待时长或超时、本地 main 对齐结果、已清理的本地与远端分支；CI 失败或异常即停的如实报告原因与后续指引），并提示——**修复 / 功能合并进 main 后由发版链自动发正式版**（2026-10-09 用户明确：「修复合并进 main 之后就应该自动发布正式版」——**不要拿「要不要发版」问用户**）：`/commit` 走到第 10 步会自动触发 bump 链条完成发版（**没有 fix / feat 前缀的提交不发版**——2026-11-25 用户立）；验收在发版之后进行（用户装上正式版实际使用），发现问题走修复循环 + 补丁版；**main 直推被拒、自动走 PR 兜底通道的场景加报**：拦截原因（分支保护 / non-fast-forward）、所建分支名、PR URL、auto-merge 状态、9z 等待与对齐结果（PR 是否已合并 / 等待时长或超时、本地 main 对齐结果、已清理的本地与远端分支；异常即停的如实报告原因，交用户处理）；若因发现敏感内容而终止，则列出对应文件清单、敏感片段与处理建议；若本次扫描有白名单跳过项，加报一行「白名单跳过：<条目摘要>」（不展开）；若因发现 cache 文件/目录而终止，则列出 cache 清单、已写入 `.gitignore` 的忽略规则，并提示用户从暂存区移除 cache（`git restore --staged` / `git rm --cached`）。（版本号不一致不再终止提交——已移至 push 后第 9k 步处理。）并提示「本次提交流程已终止，处理 / 确认后需重新触发（重新输入 `/commit`，或重新 `/add` 且预检完全干净自动衔接）走完整流程」。随后报告第 9 步项目标配检测的结果：补了哪些内容（logo.svg、README/README_cn 改动或新建、徽章清单（License / Version / Type 三枚补全情况，含移除 Forks / Stars / Last Commit 等动态徽章，如有；若发现遗留的访问量徽章则报告已删除）、版权署名段、persona 名称、LICENSE.md 新建/冗余删除、About 的 description/topics、版权人/署名引用名字统一为 `xhqing and contributors` 的改动、CONTRIBUTING.md / CONTRIBUTING_cn.md 的存在与要素检查结果（缺则新建、缺要素则补齐）、英文版 README 跳中文版链接文字统一为「简体中文」的改动、仓库 Sponsors 按钮（检测 / 修复 `xhqing/.github` 全局 FUNDING.yml）的改动、CHANGELOG.md 与 VERSION 文件（第 9m 步）的新建结果（缺哪个建哪个 + 版本号取值来源）或已存在确认、版本滞后检测的结果（VERSION 是否滞后；若滞后则报告：当前 VERSION / 最新已发布版本 / 待发布提交数 + 指引「发版时统一 bump，执行 /bump」——不就地修改文件）、版本号一致性检测的结果（VERSION 与各文件是否一致；若不一致则报告：以 VERSION 为准同步了哪些文件 + 各自旧值→新值））以及写入了哪些缓存标记；**报告第 10 步自动发版检测与衔接结果**（走了发版链则报告全程——版本未就绪时含 bump 的新版本号与改动文件、add 预检结果与暂存情况、bump 提交的 PR / CI 合并 / 对齐，以及最终的版本号 / tag / GitHub Release URL / 产物与清理，转述各环节汇报要点；未触发或链条中途停下则说明原因——工作区或暂存区不干净 / PR 未合并 / 无新提交 / 新提交均为非功能类（纯文档 / 杂事，2026-10-13 规则下不发版，含判定依据摘要）/ 无 VERSION / gh 未就绪 / 链条停在某环节待人工）；提醒「本次补全的标配内容是新工作区改动，本 skill 不执行 git add，需用户自行 `git add` 后再 `/commit` 才会提交（功能分支上，下次 `/commit` 继续推送到同一分支）；有这类未提交改动时第 10 步不会自动发版，提交后的下次 `/commit` 会再走发版检测」。**收尾的 `git status` 不再要 AI 手贴（2026-11-09 改版）**：授权 commit 后由 pi 端扩展 `git-status-guard.ts` 在 run 收尾自动把实测结果写成持久记录（`appendEntry`，只进聊天记录、**不参与 LLM 上下文**，多仓库逐个列，见执行流程第 11 步）——你**不需要**执行 `git status`、也不需要贴代码块；若仍贴了 `>> git status` 代码块，内容须与实测一致（不符会被替换并加说明）。**扩展记录末尾自动附红/绿总结**（local main 与 origin/main 是否同步 + 是否有未提交内容，2026-11-11 立）：汇报时不必重复罗列这批仓库的状态，一句话引到总结即可。
+报告提交与推送结果：**工作区（主工作区 / worktree 绝对路径）与分支名**、本次提交的暂存区文件清单（按新增、修改、删除分组）、commit hash、分支名、远程仓库地址、推送是否成功、推送的提交范围（如适用）；**功能 / 杂事 / bump 分支场景加报**：分支推送结果（分支名、推送范围）、建 PR 结果（新建 PR 的 URL，或已有 open PR 的链接）与 auto-merge 状态（已启用，CI 绿自动合并）、9z 等待与对齐结果（PR 是否已合并 / 等待时长或超时、本地 main 对齐结果、已清理的本地与远端分支；CI 失败或异常即停的如实报告原因与后续指引），并提示——**修复 / 功能合并进 main 后由发版链自动发正式版**（2026-10-09 用户明确：「修复合并进 main 之后就应该自动发布正式版」——**不要拿「要不要发版」问用户**）：`/commit` 走到第 10 步会自动触发 bump 链条完成发版（**没有 fix / feat 前缀的提交不发版**——2026-11-25 用户立）；验收在发版之后进行（用户装上正式版实际使用），发现问题走修复循环 + 补丁版；**main 直推被拒、自动走 PR 兜底通道的场景加报**：拦截原因（分支保护 / non-fast-forward）、所建分支名、PR URL、auto-merge 状态、9z 等待与对齐结果（PR 是否已合并 / 等待时长或超时、本地 main 对齐结果、已清理的本地与远端分支；异常即停的如实报告原因，交用户处理）；若因发现敏感内容而终止，则列出对应文件清单、敏感片段与处理建议；若本次扫描有白名单跳过项，加报一行「白名单跳过：<条目摘要>」（不展开）；若因发现 cache 文件/目录而终止，则列出 cache 清单、已写入 `.gitignore` 的忽略规则，并提示用户从暂存区移除 cache（`git restore --staged` / `git rm --cached`）。（版本号不一致不再终止提交——已移至 push 后第 9k 步处理。）并提示「本次提交流程已终止，处理 / 确认后需重新触发（重新输入 `/commit`，或重新 `/add` 且预检完全干净自动衔接）走完整流程」。随后报告第 9 步项目标配检测的结果：补了哪些内容（logo.svg、README/README_cn 改动或新建、徽章清单（License / Version / Type 三枚补全情况，含移除 Forks / Stars / Last Commit 等动态徽章，如有；若发现遗留的访问量徽章则报告已删除）、版权署名段、persona 名称、LICENSE.md 新建/冗余删除、About 的 description/topics、版权人/署名引用名字统一为 `carboncmdr and contributors` 的改动、CONTRIBUTING.md / CONTRIBUTING_cn.md 的存在与要素检查结果（缺则新建、缺要素则补齐）、英文版 README 跳中文版链接文字统一为「简体中文」的改动、仓库 Sponsors 按钮（检测 / 修复 `carboncmdr/.github` 全局 FUNDING.yml）的改动、CHANGELOG.md 与 VERSION 文件（第 9m 步）的新建结果（缺哪个建哪个 + 版本号取值来源）或已存在确认、版本滞后检测的结果（VERSION 是否滞后；若滞后则报告：当前 VERSION / 最新已发布版本 / 待发布提交数 + 指引「发版时统一 bump，执行 /bump」——不就地修改文件）、版本号一致性检测的结果（VERSION 与各文件是否一致；若不一致则报告：以 VERSION 为准同步了哪些文件 + 各自旧值→新值））以及写入了哪些缓存标记；**报告第 10 步自动发版检测与衔接结果**（走了发版链则报告全程——版本未就绪时含 bump 的新版本号与改动文件、add 预检结果与暂存情况、bump 提交的 PR / CI 合并 / 对齐，以及最终的版本号 / tag / GitHub Release URL / 产物与清理，转述各环节汇报要点；未触发或链条中途停下则说明原因——工作区或暂存区不干净 / PR 未合并 / 无新提交 / 新提交均为非功能类（纯文档 / 杂事，2026-10-13 规则下不发版，含判定依据摘要）/ 无 VERSION / gh 未就绪 / 链条停在某环节待人工）；提醒「本次补全的标配内容是新工作区改动，本 skill 不执行 git add，需用户自行 `git add` 后再 `/commit` 才会提交（功能分支上，下次 `/commit` 继续推送到同一分支）；有这类未提交改动时第 10 步不会自动发版，提交后的下次 `/commit` 会再走发版检测」。**收尾的 `git status` 不再要 AI 手贴（2026-11-09 改版）**：授权 commit 后由 pi 端扩展 `git-status-guard.ts` 在 run 收尾自动把实测结果写成持久记录（`appendEntry`，只进聊天记录、**不参与 LLM 上下文**，多仓库逐个列，见执行流程第 11 步）——你**不需要**执行 `git status`、也不需要贴代码块；若仍贴了 `>> git status` 代码块，内容须与实测一致（不符会被替换并加说明）。**扩展记录末尾自动附红/绿总结**（local main 与 origin/main 是否同步 + 是否有未提交内容，2026-11-11 立）：汇报时不必重复罗列这批仓库的状态，一句话引到总结即可。

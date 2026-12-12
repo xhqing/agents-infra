@@ -61,7 +61,7 @@
 
 ## 四、macmini 的 GitHub 访问与 git 权限
 
-- **凭证（最终采用 HTTPS + gh token）**：`gh auth setup-git` 给 HTTPS 配好 credential helper，34 个 SSH remote 已改写为 `https://github.com/xhqing/<repo>.git`。**没有给 macmini 放 SSH 私钥**（本机私钥不该拷过去），因此也**不需要** GitHub 上的 SSH key。
+- **凭证（最终采用 HTTPS + gh token）**：`gh auth setup-git` 给 HTTPS 配好 credential helper，34 个 SSH remote 已改写为 `https://github.com/carboncmdr/<repo>.git`。**没有给 macmini 放 SSH 私钥**（本机私钥不该拷过去），因此也**不需要** GitHub 上的 SSH key。
 - **git 权限（2026-11-05 起）**：从「严格 git 只读」改为「正常读写」——旧约束前提（`.git` 被双向同步）
   已消失。撤除时机：`~/Developer` 共享正式移除之后（在那之前保持只读，否则两台机器会重新同时写同一份 `.git`）。
   撤除动作：删 `extensions/git-readonly-guard.ts`、撤 macmini 的 `core.hooksPath` 只读 hook。

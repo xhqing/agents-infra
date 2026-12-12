@@ -24,7 +24,7 @@
 
 ## 2026-11-03 实测与补齐：全团队 37 个仓库 100% 合规
 
-**方法**：对 `agents-registry.md` 的 18 个 Agent 项目 + 19 个子项目，逐个查 `repos/xhqing/<repo>/branches/<default>/protection`（classic）与 `repos/xhqing/<repo>/rules/branches/<default>`（rulesets），取 `required_status_checks.strict`；并查仓库是否实存 `.github/workflows`。审计命令：`branch-protection.sh audit --owner xhqing <仓库列表>`。
+**方法**：对 `agents-registry.md` 的 18 个 Agent 项目 + 19 个子项目，逐个查 `repos/carboncmdr/<repo>/branches/<default>/protection`（classic）与 `repos/carboncmdr/<repo>/rules/branches/<default>`（rulesets），取 `required_status_checks.strict`；并查仓库是否实存 `.github/workflows`。审计命令：`branch-protection.sh audit --owner carboncmdr <仓库列表>`。
 
 ### 补齐前（2026-11-03 上午实测）
 
@@ -33,7 +33,7 @@
 28 个的细分：
 
 - **有 CI 却没挂成门禁（2 个）**：`TradingProofs`（`ci.yml` → check 名 `build`）、`vscode-copy-anywhere`（`ci.yml` → check 名 `validate`）。
-- **`xhqing`（1 个）**：只有 `traffic.yml`，那是定时采集任务、不是 PR CI（定时任务的检查名绝不能挂 required，会永久卡住合并）。（2026-11-04 补充：该定时采集任务已随「停用流量采集」一并删除，现在本仓库的 PR 检查是 `validate`。）
+- **`carboncmdr`（1 个）**：只有 `traffic.yml`，那是定时采集任务、不是 PR CI（定时任务的检查名绝不能挂 required，会永久卡住合并）。（2026-11-04 补充：该定时采集任务已随「停用流量采集」一并删除，现在本仓库的 PR 检查是 `validate`。）
 - **既无 CI 也无门禁（25 个）**：16 个 Agent 项目（ProductStrategistAgent、ProductProducerAgent、SiteBuilderAgent、GrowthMarketerAgent、DigiVendAgent、DataAnalystAgent、trading-agent、quant-agent、BackendEngineerAgent、dev-agent、NeuralCoreAgent、apply-agent、LegalAgent、social-agent、TestEngineerAgent、cuAgent；**本段为 2026-11-03 的审计快照**，其中 TestEngineerAgent 已于 2026-11-13 从团队除名、cuAgent 已于 2026-11-18 除名（computer-use 能力上收为 pi 全局能力），该清单内 Agent 数已变为 14；2026-12-10 再移除 LegalAgent、销售流水线六个 agent 与 BackendEngineerAgent / NeuralCoreAgent，该清单内 Agent 数变为 5）+ 9 个子项目（CC-Bridge、ark-key-pool、macmini-tmux、dotfiles、AgentCortex、ToolCallingRules、Intraday、Swing、gridtrader）。
 
 ### 补齐后（2026-11-03 当晚，用户追加要求全部执行最新标准）
@@ -44,7 +44,7 @@
 |---|---|---|
 | 原本已合规，未动 | 9 | — |
 | 已有 CI，直接挂门禁 | 2 | `TradingProofs` 挂 `build`、`vscode-copy-anywhere` 挂 `validate`，均设 strict=true |
-| 补 `validate` 检查 | 26 | 25 个无 CI 的仓库 + `xhqing`（只有定时任务），各自加一份 `validate` workflow + 校验脚本 |
+| 补 `validate` 检查 | 26 | 25 个无 CI 的仓库 + `carboncmdr`（只有定时任务），各自加一份 `validate` workflow + 校验脚本 |
 
 ### 统一 `validate` 检查的内容
 
@@ -68,8 +68,8 @@
 ## 现状（2026-10-04 实测）
 
 - **已开保护（7 个）**
-  - 试点（2026-10-04）：`xhqing/agents-infra`（当时名为 CapabilityManagerAgent，后改名 TeamToolkit、2026-11-11 再改名 agents-infra）、`xhqing/assistant-agent`、`xhqing/zcode-cli`
-  - 更早：`xhqing/codef`、`xhqing/ghostty`、`xhqing/ghostty-launcher`、`xhqing/pi`
+  - 试点（2026-10-04）：`carboncmdr/agents-infra`（当时名为 CapabilityManagerAgent，后改名 TeamToolkit、2026-11-11 再改名 agents-infra）、`carboncmdr/assistant-agent`、`carboncmdr/zcode-cli`
+  - 更早：`carboncmdr/codef`、`carboncmdr/ghostty`、`carboncmdr/ghostty-launcher`、`carboncmdr/pi`
 - **未开保护**：其余 public 仓库（直推 main 可用；技能里「已开保护 → push 被拒 → 走 PR 兜底」的分支不触发）
 - **无法开保护**：private 仓库（GitHub 免费版不支持分支保护 / rulesets，API 直接报「Upgrade to GitHub Pro」）
 
