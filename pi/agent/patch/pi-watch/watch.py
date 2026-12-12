@@ -846,7 +846,6 @@ def cmd_status() -> None:
     print(f"跟踪中的 pi 进程：{len(alive)}")
     for pid_s, rec in sorted(alive.items(), key=lambda kv: int(kv[0])):
         cwd = rec.get("cwd") or proc_cwd(int(pid_s))
-        session = rec.get("session_id") or "-"
         peak = round((rec.get("peak_rss_kb") or 0) / 1024)
         rss = round((rec.get("rss_kb") or 0) / 1024)
         print(f"  pid {pid_s:<6} RSS≈{rss}MB（峰值 {peak}MB）  已运行 {fmt_duration(time.time() - (rec.get('start') or rec.get('first_seen') or time.time()))}"

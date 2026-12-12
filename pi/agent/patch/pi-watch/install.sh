@@ -19,6 +19,8 @@ chmod 644 "$DST"
 plutil -lint "$DST" >/dev/null
 
 launchctl bootout "gui/$UID_NUM/$LABEL" 2>/dev/null || true
+# bootout 是异步的：立刻 bootstrap 偶发 `Input/output error`，等一拍再起
+sleep 1
 launchctl bootstrap "gui/$UID_NUM" "$DST" 2>/dev/null || launchctl load -w "$DST"
 sleep 1
 
