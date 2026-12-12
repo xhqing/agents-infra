@@ -13,6 +13,17 @@
 
 - **镜像同步（2026-12-12）**：从全局 `~/.pi/agent` 单向发布。
   **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
+  **改了什么**：6 个文件——
+  - `pi/agent/skills/video-router/SKILL.md`
+  - `pi/agent/skills/video-router/references/magi-2.md`
+  - `pi/agent/skills/video-router/references/minimax-h3.md`
+  - `pi/agent/skills/video-router/scripts/route.py`
+  - `pi/agent/skills/video-router/scripts/run.py`
+  - `pi/agent/skills/frontend-design/`
+  **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
+
+- **镜像同步（2026-12-12）**：从全局 `~/.pi/agent` 单向发布。
+  **为什么改**：全局能力层有改动，本仓库是它的开源镜像，必须保持一致。
   **改了什么**：1 个文件——
   - `pi/agent/skills/video-router/`
   **回归风险**：无（只同步内容，不改本仓库自身逻辑）。
